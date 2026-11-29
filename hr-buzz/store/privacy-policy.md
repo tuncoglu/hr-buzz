@@ -25,7 +25,7 @@ If you set up the coach, HR Buzz sends training information to the third-party A
 - You can see the exact last request in Coach settings ("See the last message sent").
 - The service you chose handles that data under its own terms and privacy policy (OpenAI, Anthropic, Google or DeepSeek); read them before turning the coach on.
 - Messages that mention chest pain, fainting, palpitations and similar symptoms are not sent: the phone answers them itself.
-- Your API key is stored encrypted with an Android Keystore key and is sent only to the service it belongs to, over HTTPS.
+- Your API key is stored encrypted with an Android Keystore key and is sent only to the service it belongs to, over HTTPS. If you tap "Send setup to watch", it is also copied, with the rest of your coach setup, to your own paired watch over the encrypted Bluetooth link between them (never through any server), and the watch stores it encrypted the same way.
 
 ## Optional coach on your phone (off by default)
 

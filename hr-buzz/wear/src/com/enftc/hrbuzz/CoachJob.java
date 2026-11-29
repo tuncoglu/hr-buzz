@@ -91,6 +91,19 @@ public class CoachJob extends JobService {
         c.getSystemService(NotificationManager.class).notify(NOTIFICATION_ID, b.build());
     }
 
+    /** The phone just sent the coach setup (wear-gradle's CoachSetupReceiver): say so. */
+    static void postSetUp(Context c) {
+        channel(c);
+        c.getSystemService(NotificationManager.class).notify(NOTIFICATION_ID,
+                new Notification.Builder(c, CHANNEL_ID)
+                        .setSmallIcon(R.drawable.ic_stat_heart)
+                        .setContentTitle("Coach set up")
+                        .setContentText("Your phone sent the coach setup. Tap to see today's plan.")
+                        .setContentIntent(open(c, 12, false))
+                        .setAutoCancel(true)
+                        .build());
+    }
+
     private static void postError(Context c, String error) {
         channel(c);
         c.getSystemService(NotificationManager.class).notify(NOTIFICATION_ID,

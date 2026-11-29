@@ -466,6 +466,90 @@ public class Coach {
         return (SecretKey) ks.getKey(KEY_ALIAS, null);
     }
 
+    // ------------------------------------------------------- phone to watch
+
+    /** Version of the setup message; the watch refuses one it does not know. */
+    static final int SETUP_VERSION = 1;
+
+    /**
+     * The coach setup as the phone sends it to the watch ({@link WatchLink}): goal, target,
+     * availability, what to work around, the morning time, the AI service and model, and the
+     * key itself. The key is decrypted here only to travel; the watch encrypts it again with
+     * its own Keystore key. Null when there is no key to send (the on-device coach runs on
+     * the phone only, so the watch cannot use it).
+     */
+    public byte[] setupForWatch() {
+        String key = key();
+        if (key == null || key.isEmpty()) {
+            return null;
+        }
+        try {
+            JSONObject o = new JSONObject();
+            o.put("v", SETUP_VERSION);
+            o.put("goal", prefs.getString("coachGoal", "Get fitter"));
+            o.put("goalTarget", prefs.getString("coachGoalTarget", ""));
+            o.put("goalBy", prefs.getString("coachGoalBy", ""));
+            o.put("days", prefs.getInt("coachDays", 3));
+            o.put("minutes", prefs.getInt("coachMinutes", 35));
+            o.put("workAround", prefs.getString("coachWorkAround", "Nothing"));
+            o.put("morning", prefs.getInt("coachMorning", 7 * 60 + 30));
+            o.put("provider", provider().id);
+            o.put("model", prefs.getString("coachModel", ""));
+            o.put("key", key);
+            return o.toString().getBytes(StandardCharsets.UTF_8);
+        } catch (JSONException e) {
+            return null;
+        }
+    }
+
+    /**
+     * Saves a setup the phone sent ({@link #setupForWatch}) and switches the coach on. The key
+     * is not checked with the service again: the phone already did that.
+     *
+     * @return null when it was saved, else what went wrong, in words for the phone's screen
+     */
+    public synchronized String applySetupFromPhone(byte[] data) {
+        JSONObject o;
+        try {
+            o = new JSONObject(new String(data, StandardCharsets.UTF_8));
+        } catch (JSONException | RuntimeException e) {
+            return "the watch could not read the setup";
+        }
+        int v = o.optInt("v", 0);
+        if (v > SETUP_VERSION) {
+            return "update HR Buzz on the watch first";
+        }
+        if (v < 1) {
+            return "the watch could not read the setup";
+        }
+        String key = o.optString("key", "").trim();
+        if (key.isEmpty()) {
+            return "there was no key in it";
+        }
+        if (!setKey(key)) {
+            return "the watch could not store the key";
+        }
+        // setKey guessed the service from the key's shape; the phone knows it for sure.
+        SharedPreferences.Editor e = prefs.edit()
+                .putBoolean("coachOn", true).putBoolean("coachSetUp", true)
+                .putString("coachProvider", Provider.byId(o.optString("provider", "")).id)
+                .putString("coachGoal", CoachLogic.trim(o.optString("goal", "Get fitter"), 200))
+                .putString("coachGoalTarget", CoachLogic.trim(o.optString("goalTarget", ""), 120))
+                .putString("coachGoalBy", CoachLogic.trim(o.optString("goalBy", ""), 40))
+                .putInt("coachDays", Math.max(1, Math.min(7, o.optInt("days", 3))))
+                .putInt("coachMinutes", Math.max(10, Math.min(240, o.optInt("minutes", 35))))
+                .putString("coachWorkAround",
+                        CoachLogic.trim(o.optString("workAround", "Nothing"), 80))
+                .putInt("coachMorning", o.optInt("morning", 7 * 60 + 30));
+        String model = o.optString("model", "");
+        if (!model.isEmpty()) {
+            e.putString("coachModel", model);
+        }
+        e.apply();
+        schedule();
+        return null;
+    }
+
     // ------------------------------------------------------------------- plan
 
     public String today() {

@@ -1,0 +1,90 @@
+// The HR Buzz watch app with Google's Wearable Data Layer, so the phone app can send it the
+// coach setup ("Send setup to watch", see ../../src/.../WatchLink.java). The same wear/src and
+// wear/res as ../../build-wear.sh, plus the receiver in src/main. This is the build Play gets;
+// build-wear.sh stays for quick builds without the Data Layer. Run it through ../build.sh,
+// which writes src/main/AndroidManifest.xml.
+plugins { id 'com.android.application' }
+
+// The phone classes the watch uses. build-wear.sh lets javac find them in ../../src by
+// itself; here they are copied in by name, because the rest of ../../src (the phone's screens)
+// does not compile against the watch's resources. A watch file that starts using another
+// phone class fails with "cannot find symbol": add the class here.
+def sharedClasses = ['Coach', 'CoachLogic', 'Export', 'Gait', 'HealthSync', 'HrLogic', 'Import',
+                     'Json', 'Llm', 'Move', 'OnDevice', 'Prefs', 'Provider', 'Reports',
+                     'SessionStore', 'Training', 'WatchLink']
+def sharedDir = layout.buildDirectory.dir('shared-src').get().asFile
+
+def syncShared = tasks.register('sharedSources', Sync) {
+    from('../../src') { sharedClasses.each { include "com/enftc/hrbuzz/${it}.java" } }
+    into sharedDir
+}
+
+android {
+    namespace 'com.enftc.hrbuzz'
+    compileSdk 37
+
+    defaultConfig {
+        // DEV_ID=1 (debug only): com.enftc.hrbuzz.dev, to pair with the phone's dev app.
+        applicationId System.getenv('DEV_ID') ? 'com.enftc.hrbuzz.dev' : 'com.enftc.hrbuzz'
+        minSdk 34
+        targetSdk 37
+        // ../build.sh passes the numbers ../../build-wear.sh defaults to.
+        versionCode Integer.parseInt(System.getenv('VERSION_CODE') ?: '101')
+        versionName System.getenv('VERSION_NAME') ?: '0'
+    }
+
+    sourceSets {
+        main {
+            manifest.srcFile 'src/main/AndroidManifest.xml'
+            java.srcDirs = ['../../wear/src', 'src/main/java', sharedDir]
+            res.srcDirs = ['../../wear/res', 'src/main/res']
+        }
+    }
+
+    signingConfigs {
+        debug {
+            storeFile file(System.getProperty('user.home') + '/.cache/polar-hr-toolchain/hrbuzz-debug.keystore')
+            storePassword 'android'
+            keyAlias 'debug'
+            keyPassword 'android'
+        }
+    }
+
+    // The Play upload key, kept outside the repo (see ../../signing.sh).
+    def uploadDir = new File(System.getenv('HRBUZZ_SIGNING_DIR') ?:
+            (System.getProperty('user.home') + '/.config/hrbuzz-signing'))
+    def uploadProps = new File(uploadDir, 'upload.properties')
+    if (uploadProps.exists()) {
+        def props = new Properties()
+        uploadProps.withInputStream { props.load(it) }
+        signingConfigs {
+            upload {
+                storeFile new File(uploadDir, 'hrbuzz-upload.jks')
+                storePassword props.getProperty('password')
+                keyAlias props.getProperty('alias')
+                keyPassword props.getProperty('password')
+            }
+        }
+    }
+
+    buildTypes {
+        debug { signingConfig signingConfigs.debug }
+        release {
+            minifyEnabled false
+            if (uploadProps.exists()) {
+                signingConfig signingConfigs.upload
+            }
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_11
+        targetCompatibility JavaVersion.VERSION_11
+    }
+}
+
+tasks.named('preBuild') { dependsOn syncShared }
+
+dependencies {
+    implementation 'com.google.android.gms:play-services-wearable:20.0.1'
+}

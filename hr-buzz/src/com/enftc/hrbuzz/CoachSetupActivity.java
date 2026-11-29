@@ -8,6 +8,7 @@ import android.graphics.Typeface;
 import android.os.Bundle;
 import android.text.InputType;
 import android.view.Gravity;
+import android.view.View;
 import android.view.ViewGroup;
 import android.widget.Button;
 import android.widget.EditText;
@@ -320,6 +321,8 @@ public class CoachSetupActivity extends Activity {
                 })
                 .setNegativeButton("Cancel", null)
                 .show());
+
+        sendToWatchButton(root);
 
         Button save = new Button(this, null, 0, R.style.PrimaryButton);
         save.setText(prefs.getBoolean("coachSetUp", false) && (coach.hasKey() || coach.usesDevice())
@@ -698,6 +701,53 @@ public class CoachSetupActivity extends Activity {
         e.setSingleLine();
         parent.addView(e);
         return e;
+    }
+
+    /**
+     * "Send setup to <watch>": only in builds with the Data Layer ({@link WatchLink}), and only
+     * once a connected watch with HR Buzz on it has been found. It saves this screen first, then
+     * sends the whole coach setup, key included, and says what the watch answered.
+     */
+    private void sendToWatchButton(LinearLayout root) {
+        WatchLink.Sender sender = WatchLink.sender();
+        if (sender == null) {
+            return;
+        }
+        Button send = button(root, "Send setup to watch");
+        send.setVisibility(View.GONE);
+        sender.findWatch(this, (watch, err) -> {
+            if (watch == null || isFinishing()) {
+                return;
+            }
+            String label = "Send setup to " + watch.name;
+            send.setText(label);
+            send.setVisibility(View.VISIBLE);
+            send.setOnClickListener(v -> {
+                if (!persist(true)) {
+                    return;
+                }
+                byte[] data = coach.setupForWatch();
+                if (data == null) {
+                    Toast.makeText(this, "No saved key to send yet. Save an API key here first: "
+                            + "the on-device coach only runs on the phone", Toast.LENGTH_LONG).show();
+                    return;
+                }
+                send.setEnabled(false);
+                send.setText("Sending\u2026");
+                final Context app = getApplicationContext();
+                sender.send(app, watch, data, (answer, error) -> {
+                    java.util.Arrays.fill(data, (byte) 0);
+                    Toast.makeText(app, WatchLink.OK.equals(answer)
+                            ? "Coach set up on " + watch.name
+                            : "Not sent: " + (error != null ? error : answer),
+                            Toast.LENGTH_LONG).show();
+                    if (!isFinishing()) {
+                        send.setEnabled(true);
+                        send.setText(label);
+                    }
+                });
+            });
+        });
     }
 
     private Button button(LinearLayout parent, String text) {

@@ -6,6 +6,8 @@
 #   ./build.sh                 ../hr-buzz-ondevice.apk: debug, signed with the local debug key so
 #                              it installs over `DEBUG_BUILD=1 ../build.sh` and keeps its data
 #   ./build.sh install         ...and install it with adb
+#   DEV_ID=1 ./build.sh        debug as com.enftc.hrbuzz.dev ("HR Buzz dev"), over the
+#                              ../build.sh DEV_ID=1 app; pairs with DEV_ID=1 ../wear-gradle/build.sh
 # ../build.sh alone still makes the small build with no engine (the option is hidden there).
 set -euo pipefail
 cd "$(dirname "$0")"
@@ -16,7 +18,9 @@ GRADLE="${GRADLE:-$(ls -d "$HOME"/.gradle/wrapper/dists/gradle-9.*-bin/*/gradle-
 [ -x "$GRADLE" ] || { echo "Gradle 9 not found (set GRADLE)"; exit 1; }
 
 # AGP takes the package from `namespace`, so the shared manifest is copied without it.
-python3 -I - <<'PY'
+[ -z "${DEV_ID:-}" ] || [ "${1:-}" != release ] || { echo "DEV_ID is for debug builds only"; exit 1; }
+DEV_ID="${DEV_ID:-}" python3 -I - <<'PY'
+import os
 x = open("../AndroidManifest.xml").read()
 y = x.replace('\n    package="com.enftc.hrbuzz">', '>', 1)
 assert y != x, "manifest layout changed: fix the package line handling in ondevice/build.sh"
@@ -35,6 +39,13 @@ cut = ('    <service android:name="' + DT + 'JobInfoSchedulerService" tools:node
        'tools:node="remove" />\n')
 w = z.replace("</application>", cut + "</application>", 1)
 assert w != z, "no </application> in the manifest"
+if os.environ.get("DEV_ID"):
+    # Like ../build.sh DEV_ID=1: a separate app next to the Play build, with its own data.
+    v = (w.replace("com.enftc.hrbuzz.export", "com.enftc.hrbuzz.dev.export")
+          .replace('android:label="@string/app_name"', 'android:label="HR Buzz dev"', 1))
+    assert v.count("com.enftc.hrbuzz.dev.export") >= 1 and "HR Buzz dev" in v, \
+        "manifest changed: fix the DEV_ID handling in ondevice/build.sh"
+    w = v
 open("app/src/main/AndroidManifest.xml", "w").write(w)
 PY
 
@@ -78,7 +89,9 @@ if [ "${1:-}" = release ]; then
 fi
 
 "$GRADLE" --no-daemon -q :app:assembleDebug
-cp app/build/outputs/apk/debug/app-debug.apk ../hr-buzz-ondevice.apk
-ls -lh ../hr-buzz-ondevice.apk
-[ "${1:-}" = install ] && adb install -r ../hr-buzz-ondevice.apk
+OUTAPK=../hr-buzz-ondevice.apk
+[ -n "${DEV_ID:-}" ] && OUTAPK=../hr-buzz-ondevice-dev.apk
+cp app/build/outputs/apk/debug/app-debug.apk "$OUTAPK"
+ls -lh "$OUTAPK"
+[ "${1:-}" = install ] && adb install -r "$OUTAPK"
 exit 0

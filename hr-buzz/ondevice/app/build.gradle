@@ -10,7 +10,8 @@ android {
     compileSdk 37
 
     defaultConfig {
-        applicationId 'com.enftc.hrbuzz'
+        // DEV_ID=1 (debug only): com.enftc.hrbuzz.dev, the dev app next to the Play build.
+        applicationId System.getenv('DEV_ID') ? 'com.enftc.hrbuzz.dev' : 'com.enftc.hrbuzz'
         minSdk 31
         targetSdk 37
         // build.sh passes the numbers ../build.sh defaults to.
@@ -23,7 +24,7 @@ android {
             // ../build.sh writes this copy of the manifest without its package attribute,
             // which AGP takes from `namespace` instead.
             manifest.srcFile 'src/main/AndroidManifest.xml'
-            java.srcDirs = ['../../src', 'src/main/kotlin']
+            java.srcDirs = ['../../src', 'src/main/kotlin', 'src/main/java']
             res.srcDirs = ['../../res']
         }
     }
@@ -74,4 +75,6 @@ android {
 
 dependencies {
     implementation 'com.google.mlkit:genai-prompt:1.0.0-beta5'
+    // "Send setup to watch" (WearSender): the Data Layer to the HR Buzz watch app.
+    implementation 'com.google.android.gms:play-services-wearable:20.0.1'
 }
