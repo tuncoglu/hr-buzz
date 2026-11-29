@@ -344,6 +344,16 @@ public class StartActivity extends Activity implements WristHr.Listener {
         page.addView(Wu.space(this, 4));
         page.addView(Wu.text(this, "Auto-pause needs GPS, so Gym and Other never use it.", 13,
                 Wu.MUTED, false));
+        page.addView(Wu.space(this, 6));
+        page.addView(toggle("Detect walk, jog, run, ride", "autoGait", Prefs.autoGait(this)));
+        page.addView(Wu.space(this, 4));
+        page.addView(Wu.text(this, "Marks walk breaks by itself, and switches a run that is "
+                + "really a ride (or a walk) after two minutes.", 13, Wu.MUTED, false));
+        page.addView(Wu.space(this, 6));
+        page.addView(runLineButton());
+        page.addView(Wu.space(this, 4));
+        page.addView(Wu.text(this, "Faster than this is running, slower is jogging. Tap to "
+                + "change.", 13, Wu.MUTED, false));
 
         // profile: only used for calories and the age formula for max HR
         page.addView(Wu.space(this, 24));
@@ -454,6 +464,26 @@ public class StartActivity extends Activity implements WristHr.Listener {
             card.addView(Wu.text(this, totals, 15, Wu.MUTED, true));
         }
         return card;
+    }
+
+    /** The pace between jogging and running, the phone's choices, one tap to the next. */
+    private View runLineButton() {
+        double now = Prefs.runLineKmh(this);
+        int at = 0;
+        for (int i = 0; i < Prefs.RUN_LINE_KMH.length; i++) {
+            if (Math.abs(Prefs.RUN_LINE_KMH[i] - now) < Math.abs(Prefs.RUN_LINE_KMH[at] - now)) {
+                at = i;
+            }
+        }
+        final int next = (at + 1) % Prefs.RUN_LINE_KMH.length;
+        Button b = Wu.button(this, "Running from " + Prefs.RUN_LINE_PACES[at] + " /km",
+                Wu.CARD, Wu.TEXT, 52);
+        b.setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX, Wu.textPx(this, 17));
+        b.setOnClickListener(v -> {
+            Prefs.of(this).edit().putFloat("runLineKmh", (float) Prefs.RUN_LINE_KMH[next]).apply();
+            build();
+        });
+        return b;
     }
 
     /** One row that shows its option as On or Off and flips it on a tap. */

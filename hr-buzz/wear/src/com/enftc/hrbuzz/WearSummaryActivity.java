@@ -102,6 +102,11 @@ public class WearSummaryActivity extends Activity {
         if (s.kcal > 0) {
             page.addView(stat("Calories", Math.round(s.kcal) + " kcal"));
         }
+        String byGait = Gait.partsByGait(s.parts);
+        if (byGait != null) {
+            page.addView(Wu.space(this, 6));
+            page.addView(Wu.text(this, byGait, 15, Wu.MUTED, true));
+        }
         if (s.trimp > 0) {
             page.addView(Wu.space(this, 6));
             page.addView(Wu.text(this, Training.effort(s.zoneMs), 17, Wu.TEXT, true));

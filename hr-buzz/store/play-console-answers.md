@@ -20,6 +20,7 @@ The coach writes text with a third-party AI service. In-app reporting is built i
 ## Health Connect declaration (one use case per type)
 All reads, no writes:
 - `READ_STEPS`, `READ_EXERCISE`: move minutes on the home screen and activity context for the coach.
+- `ACTIVITY_RECOGNITION` (2.6, phone; the watch had it already): the step detector during a session, to tell walking, jogging, running and cycling apart on the device. Not a Play-declared permission. Data safety needs no change: steps are already listed under Fitness info, and the minutes of each gait go to the coach's AI service only when the coach is on, as declared.
 - `READ_SLEEP`, `READ_DISTANCE`, `READ_RESTING_HEART_RATE`, `READ_HEART_RATE_VARIABILITY`: optional "Allow sleep, distance and heart data"; only used to judge recovery and tell the coach about your last 14 days. These four are the likeliest to be questioned: if you do not want to defend them, remove them from the manifest and `HealthSync.PERMISSIONS`.
 
 ## Foreground services (phone)

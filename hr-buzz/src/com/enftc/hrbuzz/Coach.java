@@ -1038,6 +1038,7 @@ public class Coach {
         si.splits = s.splits;
         si.parts = s.parts;
         si.stepResults = s.stepResults;
+        si.gaitMs = s.gaitMs;
         si.talk = s.talk;
         si.hrMax = s.hrMax;
         if (!s.coachNote.isEmpty()) {

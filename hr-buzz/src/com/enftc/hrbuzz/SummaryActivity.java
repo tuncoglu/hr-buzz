@@ -177,8 +177,11 @@ public class SummaryActivity extends Activity {
             t[5].set(s.avgHr > 0 ? Training.percentOfMax(s.avgHr, s.hrMax) + "%" : "--");
         }
 
+        String byGait = Gait.partsByGait(s.parts);
         long[] walked = s.walkTotals();
-        if (walked[0] > 0) {
+        if (byGait != null) {
+            card.addView(Ui.text(this, byGait, 14, Ui.TEXT2));
+        } else if (walked[0] > 0) {
             int breaks = 0;
             for (long[] part : s.parts) {
                 breaks += part[0] == 1 ? 1 : 0;
@@ -189,6 +192,16 @@ public class SummaryActivity extends Activity {
             card.addView(Ui.text(this, breaks + what + " \u00b7 "
                     + Training.duration(walked[0]) + " \u00b7 "
                     + Training.km(walked[1]) + " km, included above", 14, Ui.TEXT2));
+        }
+
+        String rides = byGait == null ? rideLine(s.parts) : null;
+        if (rides != null) {
+            card.addView(Ui.text(this, rides, 14, Ui.TEXT2));
+        }
+
+        String gaits = byGait == null ? gaitLine(s.gaitMs) : null;
+        if (gaits != null) {
+            card.addView(Ui.text(this, gaits, 14, Ui.TEXT2));
         }
 
         if (!askFirst) {
@@ -304,6 +317,47 @@ public class SummaryActivity extends Activity {
     // ------------------------------------------------------------ plan vs actual
 
     /** The coached workout step by step: time done against planned, and where the heart rate sat. */
+    /**
+     * "Running 18 min · jogging 22 min · walking 3 min", longest first; null unless two or
+     * more of them have at least a minute.
+     */
+    /** "1 ride · 1:35 · 0.42 km, included above", or null when the walk or run had none. */
+    static String rideLine(java.util.List<long[]> parts) {
+        int n = 0;
+        long ms = 0;
+        long m = 0;
+        for (long[] p : parts) {
+            if (p[0] == Training.Stats.PART_RIDE) {
+                n++;
+                ms += p[1];
+                m += p[4];
+            }
+        }
+        return n == 0 ? null : n + (n == 1 ? " ride" : " rides") + " \u00b7 "
+                + Training.duration(ms) + " \u00b7 " + Training.km(m) + " km, included above";
+    }
+
+    static String gaitLine(long[] gaitMs) {
+        java.util.List<Integer> shown = new java.util.ArrayList<>();
+        for (int g = Gait.WALK; g <= Gait.CYCLE && g < gaitMs.length; g++) {
+            if (gaitMs[g] >= 60000) {
+                shown.add(g);
+            }
+        }
+        if (shown.size() < 2) {
+            return null;
+        }
+        shown.sort((a, b) -> Long.compare(gaitMs[b], gaitMs[a]));
+        StringBuilder sb = new StringBuilder();
+        for (int g : shown) {
+            String name = Gait.NAMES[g];
+            sb.append(sb.length() == 0 ? Character.toUpperCase(name.charAt(0)) + name.substring(1)
+                    : " \u00b7 " + name).append(' ').append(Math.round(gaitMs[g] / 60000.0))
+                    .append(" min");
+        }
+        return sb.toString();
+    }
+
     private void stepsCard(LinearLayout root) {
         if (summary.stepResults.isEmpty()) {
             return;
@@ -325,6 +379,10 @@ public class SummaryActivity extends Activity {
             c.addView(head);
             if (r.ms < 10000) {
                 continue;
+            }
+            String did = Gait.stepGaits(r.gaitMs);
+            if (did != null) {
+                c.addView(Ui.text(this, did, 13, Ui.TEXT2));
             }
             if (r.inPct() < 0) {
                 c.addView(Ui.text(this, zones + " \u00b7 no heart rate in this step", 13, Ui.TEXT3));
@@ -738,7 +796,7 @@ public class SummaryActivity extends Activity {
             Toast.makeText(this, "Nothing to export", Toast.LENGTH_SHORT).show();
             return;
         }
-        android.net.Uri uri = ExportProvider.uriFor(f);
+        android.net.Uri uri = ExportProvider.uriFor(this, f);
         Intent send = new Intent(Intent.ACTION_SEND)
                 .setType("gpx".equals(format) ? "application/gpx+xml" : "application/vnd.garmin.tcx+xml")
                 .putExtra(Intent.EXTRA_STREAM, uri)

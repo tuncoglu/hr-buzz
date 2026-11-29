@@ -423,6 +423,8 @@ public final class Training {
         public int[] rr = new int[0];
         /** Recorded during a walk break: heart rate and GPS carry on, the part is labelled. */
         public boolean walk;
+        /** Walking, jogging, running, cycling... as {@link Gait} saw it; UNKNOWN when not detected. */
+        public int gait = Gait.UNKNOWN;
 
         public boolean hasFix() {
             return !Double.isNaN(lat) && !Double.isNaN(lon);
@@ -446,7 +448,10 @@ public final class Training {
                 }
                 sb.append(rr[i]);
             }
-            if (walk) {
+            char g = Gait.letter(gait);
+            if (g != 0) {
+                sb.append(',').append(walk ? "w" : "").append(',').append(g);
+            } else if (walk) {
                 sb.append(",w");
             }
             return sb.toString();
@@ -474,6 +479,7 @@ public final class Training {
                     }
                 }
                 s.walk = f.length > 7 && f[7].equals("w");
+                s.gait = f.length > 8 ? Gait.fromLetter(f[8]) : Gait.UNKNOWN;
                 return s;
             } catch (NumberFormatException e) {
                 return null;
@@ -504,6 +510,11 @@ public final class Training {
      */
     public static final class Stats {
 
+        /** Kinds of part: the main effort, a marked stretch (walk break or jog), a ride. */
+        public static final int PART_MAIN = 0;
+        public static final int PART_MARKED = 1;
+        public static final int PART_RIDE = 2;
+
         private static final long SPEED_WINDOW_MS = 20000;
         private static final int WINDOW = 64;
         private static final long CATCH_UP_GAP_MS = 3000;
@@ -516,6 +527,8 @@ public final class Training {
         public int maxHr;
         public double kcal;
         public final long[] zoneMs = new long[6];
+        /** Moving time by {@link Gait} label; index UNKNOWN holds the undetected time. */
+        public final long[] gaitMs = new long[Gait.VEHICLE + 1];
         /** Fastest 20 s rolling speed seen, m/s. */
         public double bestSpeed;
         /** Breaks (pauses) in order: {gap ms, bpm just before, bpm just after}. */
@@ -552,7 +565,14 @@ public final class Training {
         private long breakFromT = -1;
         private int breakFromBpm;
 
-        private boolean partWalk;
+        /**
+         * A walk, hike or run: the detected walking, jogging and running stretches are parts
+         * of their own, and so is a ride in it. Not in a Cycling session, where riding is the
+         * main effort.
+         */
+        public boolean footSport;
+        private int partKind = PART_MAIN;
+        private int partGait = Gait.UNKNOWN;
         private long partMs;
         private double partDist;
         private long partHrMs;
@@ -605,28 +625,39 @@ public final class Training {
             partHrMs = 0;
             partHrWeighted = 0;
             partMax = 0;
+            partGait = Gait.UNKNOWN;
         }
 
         private long[] partRow() {
-            return new long[]{partWalk ? 1 : 0, partMs,
+            return new long[]{partKind, partMs,
                     partHrMs > 0 ? Math.round(partHrWeighted / partHrMs) : 0, partMax,
-                    Math.round(partDist), partStartBpm, lastBpm};
+                    Math.round(partDist), partStartBpm, lastBpm,
+                    partKind == PART_RIDE ? Gait.CYCLE : partGait};
         }
 
         /**
-         * The session cut at every walk break: {1 for a walk break else 0, ms, average bpm,
-         * max bpm, metres, bpm at the start, bpm at the end}, in order. Empty when there was
-         * no walk break, so a plain session carries nothing extra.
+         * The session cut at every walk break, jog mark and ride, and in a {@link #footSport}
+         * wherever the detected gait changes between walking, jogging and running:
+         * {{@link #PART_MAIN}, {@link #PART_MARKED} or {@link #PART_RIDE}, ms, average bpm,
+         * max bpm, metres, bpm at the start, bpm at the end, its {@link Gait} or UNKNOWN}, in
+         * order (rows saved before gaits have only the first seven). Empty when there was
+         * nothing to cut at, so a plain session carries nothing extra.
          */
         public List<long[]> parts() {
             List<long[]> all = new ArrayList<>(closedParts);
             if (partMs > 0) {
                 all.add(partRow());
             }
+            int gait = Gait.UNKNOWN;
             for (long[] r : all) {
-                if (r[0] == 1) {
+                if (r[0] != PART_MAIN) {
                     return all;
                 }
+                int g = r.length > 7 ? (int) r[7] : Gait.UNKNOWN;
+                if (g != Gait.UNKNOWN && gait != Gait.UNKNOWN && g != gait) {
+                    return all;
+                }
+                gait = g == Gait.UNKNOWN ? gait : g;
             }
             return new ArrayList<>();
         }
@@ -665,9 +696,17 @@ public final class Training {
             lastT = s.t;
             lastDist = s.dist;
 
-            if (s.walk != partWalk) {
+            int kind = footSport && s.gait == Gait.CYCLE ? PART_RIDE
+                    : s.walk ? PART_MARKED : PART_MAIN;
+            // Standing at a crossing, or a gap in the detection, stays in the part it is in.
+            int gait = footSport && Gait.onFoot(s.gait) ? s.gait : Gait.UNKNOWN;
+            if (kind != partKind
+                    || (gait != Gait.UNKNOWN && partGait != Gait.UNKNOWN && gait != partGait)) {
                 closePart();
-                partWalk = s.walk;
+                partKind = kind;
+            }
+            if (partGait == Gait.UNKNOWN) {
+                partGait = gait;
             }
             if (partMs == 0 && partHrMs == 0) {
                 // Carrying on from the previous part: it starts where that one left off.
@@ -682,6 +721,7 @@ public final class Training {
                 partMax = Math.max(partMax, s.bpm);
             }
             activeMs += dt;
+            gaitMs[s.gait >= 0 && s.gait < gaitMs.length ? s.gait : Gait.UNKNOWN] += dt;
             double before = distanceM;
             distanceM += dd;
             if (dd > 0) {

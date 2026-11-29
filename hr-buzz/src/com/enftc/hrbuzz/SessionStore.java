@@ -62,6 +62,8 @@ final class SessionStore {
         List<long[]> pauses = new ArrayList<>();
         /** Cut at every walk break: {1 if a walk break, ms, avg bpm, max bpm, metres, bpm at start, bpm at end}. */
         List<long[]> parts = new ArrayList<>();
+        /** Moving time by {@link Gait} label, ms; empty when nothing was detected (older sessions). */
+        long[] gaitMs = new long[0];
         /** False for sessions saved before breaks were kept: filled in from their samples. */
         boolean pausesKnown;
         // profile at the time, so a rebuild gives the same numbers after a settings change
@@ -103,6 +105,7 @@ final class SessionStore {
             segments = s.segments();
             pauses = new ArrayList<>(s.pauses);
             parts = s.parts();
+            gaitMs = s.gaitMs[Gait.UNKNOWN] < s.activeMs ? s.gaitMs.clone() : new long[0];
             pausesKnown = true;
         }
 
@@ -150,15 +153,34 @@ final class SessionStore {
             o.put("segments", longRows(segments));
             o.put("pauses", longRows(pauses));
             o.put("parts", longRows(parts));
+            if (gaitMs.length > 0) {
+                JSONArray g = new JSONArray();
+                for (long v : gaitMs) {
+                    g.put(v);
+                }
+                o.put("gaitMs", g);
+            }
             o.put("pausesKnown", pausesKnown);
             if (!stepResults.isEmpty()) {
                 JSONArray sr = new JSONArray();
                 for (CoachLogic.StepResult r : stepResults) {
-                    sr.put(new JSONObject().put("name", r.name).put("zoneLow", r.zoneLow)
+                    JSONObject j = new JSONObject().put("name", r.name).put("zoneLow", r.zoneLow)
                             .put("zoneHigh", r.zoneHigh).put("low", r.low).put("high", r.high)
                             .put("plannedMs", r.plannedMs).put("ms", r.ms)
                             .put("timedMs", r.timedMs).put("belowMs", r.belowMs)
-                            .put("aboveMs", r.aboveMs).put("bpmMs", r.bpmMs));
+                            .put("aboveMs", r.aboveMs).put("bpmMs", r.bpmMs);
+                    long known = 0;
+                    for (int g = Gait.STILL; g < r.gaitMs.length; g++) {
+                        known += r.gaitMs[g];
+                    }
+                    if (known > 0) {
+                        JSONArray g = new JSONArray();
+                        for (long v : r.gaitMs) {
+                            g.put(v);
+                        }
+                        j.put("gaitMs", g);
+                    }
+                    sr.put(j);
                 }
                 o.put("stepResults", sr);
             }
@@ -221,6 +243,13 @@ final class SessionStore {
             s.segments = readRows(o.optJSONArray("segments"));
             s.pauses = readRows(o.optJSONArray("pauses"));
             s.parts = readRows(o.optJSONArray("parts"));
+            JSONArray g = o.optJSONArray("gaitMs");
+            if (g != null) {
+                s.gaitMs = new long[Gait.VEHICLE + 1];
+                for (int i = 0; i < Math.min(g.length(), s.gaitMs.length); i++) {
+                    s.gaitMs[i] = g.optLong(i);
+                }
+            }
             if (o.has("pausesKnown")) {
                 s.pausesKnown = o.getBoolean("pausesKnown");
             } else {
@@ -243,6 +272,11 @@ final class SessionStore {
                 r.belowMs = j.optLong("belowMs");
                 r.aboveMs = j.optLong("aboveMs");
                 r.bpmMs = j.optLong("bpmMs");
+                JSONArray stepGait = j.optJSONArray("gaitMs");
+                for (int k = 0; stepGait != null && k < stepGait.length()
+                        && k < r.gaitMs.length; k++) {
+                    r.gaitMs[k] = stepGait.optLong(k);
+                }
                 s.stepResults.add(r);
             }
             JSONArray z = o.optJSONArray("zoneMs");
@@ -382,6 +416,7 @@ final class SessionStore {
     /** Replays the samples through {@link Training.Stats}, exactly as during the recording. */
     static Training.Stats replay(Summary s, List<Training.Sample> samples) {
         Training.Stats stats = new Training.Stats(s.profile());
+        stats.footSport = Gait.footSport(s.sport);
         for (Training.Sample sample : samples) {
             if (sample == null) {
                 stats.pause();

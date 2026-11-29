@@ -224,6 +224,29 @@ public class SettingsActivity extends Activity {
         hint(screen, "With GPS, a stop of about 8 seconds (a crossing) pauses the session, and "
                 + "moving again resumes it, so time and pace are not dragged down. A pause "
                 + "you made yourself stays until you resume.");
+        toggle(screen, "Detect walking, jogging, running and cycling", "autoGait",
+                Prefs.autoGait(this));
+        hint(screen, "From steps, speed and heart rate. In the first minutes it switches the "
+                + "sport if you are clearly doing another one (with an Undo), and it marks walk "
+                + "breaks in a run and jogging in a walk by itself. Your own presses of the button "
+                + "still count. Never in a coached session's sport, never for Gym or Other.");
+        LinearLayout line = new LinearLayout(this);
+        double now = Prefs.runLineKmh(this);
+        for (int i = 0; i < Prefs.RUN_LINE_PACES.length; i++) {
+            final double kmh = Prefs.RUN_LINE_KMH[i];
+            TextView chip = Ui.chip(this, Prefs.RUN_LINE_PACES[i]);
+            chip.setSelected(Math.abs(kmh - now) < 0.05);
+            chip.setOnClickListener(v -> {
+                prefs.edit().putFloat("runLineKmh", (float) kmh).apply();
+                for (int k = 0; k < line.getChildCount(); k++) {
+                    line.getChildAt(k).setSelected(line.getChildAt(k) == v);
+                }
+            });
+            line.addView(chip);
+        }
+        hint(screen, "Running starts at this pace per km; slower is jogging. Close to it, heart "
+                + "rate in zone 4 or above counts as running.");
+        screen.addView(line, rowLp());
         hint(screen, "The training screen also shows over the lock screen, so a press of the "
                 + "power button is enough to check it.");
 

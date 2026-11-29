@@ -18,10 +18,10 @@ import java.io.FileNotFoundException;
  */
 public class ExportProvider extends ContentProvider {
 
-    static final String AUTHORITY = "com.enftc.hrbuzz.export";
-
-    static Uri uriFor(File file) {
-        return Uri.parse("content://" + AUTHORITY + "/" + Uri.encode(file.getName()));
+    /** The manifest's authority: the package name plus ".export" (a dev build has its own). */
+    static Uri uriFor(android.content.Context c, File file) {
+        return Uri.parse("content://" + c.getPackageName() + ".export/"
+                + Uri.encode(file.getName()));
     }
 
     private File fileFor(Uri uri) throws FileNotFoundException {

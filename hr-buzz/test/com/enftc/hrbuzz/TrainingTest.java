@@ -198,6 +198,42 @@ public final class TrainingTest {
         ok("walk flag round-trips through the csv", rt != null && rt.walk);
         Training.Sample plain = Training.Sample.parse(sampleLine(false));
         ok("old rows read as not walking", plain != null && !plain.walk);
+
+        // a ride inside a walk: a part of its own, even while the jog mark is still on
+        Training.Stats ride = new Training.Stats(new Training.Profile(190, true, 40, 80));
+        ride.footSport = true;
+        double rd = 0;
+        for (int i = 0; i < 180; i++) {
+            Training.Sample x = sample(1000L * i, 120, rd);
+            x.gait = i < 60 ? Gait.WALK : i < 90 ? Gait.JOG : i < 150 ? Gait.CYCLE : Gait.WALK;
+            x.walk = i >= 60 && i < 120;
+            rd += x.gait == Gait.CYCLE ? 4.5 : 1.5;
+            ride.add(x);
+        }
+        List<long[]> rp = ride.parts();
+        eq("walk, jog, ride, walk", 4, rp.size());
+        eq("jog marked", Training.Stats.PART_MARKED, (int) rp.get(1)[0]);
+        eq("the ride is its own", Training.Stats.PART_RIDE, (int) rp.get(2)[0]);
+        eq("ride minute", 60000, (int) rp.get(2)[1]);
+        eq("back on foot", Training.Stats.PART_MAIN, (int) rp.get(3)[0]);
+        eq("walk totals leave the ride out", 30000, (int) jogMs(rp));
+
+        // in a Cycling session riding is the main effort: no parts
+        Training.Stats bike = new Training.Stats(new Training.Profile(190, true, 40, 80));
+        for (int i = 0; i < 120; i++) {
+            Training.Sample x = sample(1000L * i, 120, 5.0 * i);
+            x.gait = i < 100 ? Gait.CYCLE : Gait.WALK;
+            bike.add(x);
+        }
+        eq("a ride in a ride is no part", 0, bike.parts().size());
+    }
+
+    private static long jogMs(List<long[]> parts) {
+        long ms = 0;
+        for (long[] p : parts) {
+            ms += p[0] == Training.Stats.PART_MARKED ? p[1] : 0;
+        }
+        return ms;
     }
 
     private static void splitsAndPause() {

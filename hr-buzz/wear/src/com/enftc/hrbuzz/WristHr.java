@@ -67,6 +67,8 @@ public class WristHr implements SensorEventListener {
 
     private boolean active;
     private boolean sessionRunning;
+    /** In a walk break of a run: the lower alert is off until it ends, like on the phone. */
+    private boolean walkBreak;
     private int overrideHigh;
     private int overrideLow = -1;
     private int bpm = -1;
@@ -161,6 +163,9 @@ public class WristHr implements SensorEventListener {
     /** During a session the lost-signal buzz is on and the screen-off wake lock is held. */
     public void setSessionRunning(boolean value) {
         sessionRunning = value;
+        if (!value) {
+            walkBreak = false;
+        }
         applyLimits();
         updateWakeLock();
     }
@@ -254,10 +259,15 @@ public class WristHr implements SensorEventListener {
         applyLimits();
     }
 
-    /** The lower alert only sounds during a session, like on the phone. */
+    public void setWalkBreak(boolean value) {
+        walkBreak = value;
+        applyLimits();
+    }
+
+    /** The lower alert only sounds during a session, and not in a walk break, like on the phone. */
     private void applyLimits() {
         alarm.setThreshold(getThreshold());
-        alarm.setLow(sessionRunning ? getLowLimit() : 0);
+        alarm.setLow(sessionRunning && !walkBreak ? getLowLimit() : 0);
     }
 
     /** Sets max heart rate by hand, which turns Auto off (the zones follow it). */

@@ -89,6 +89,21 @@ public class Recorder implements HrManager.Listener {
     private Writer out;
     private final List<Integer> pendingRr = new ArrayList<>();
 
+    // walking, jogging, running, cycling: see Gait and ACTIVITY-DETECTION.md
+    /** Undo of an automatic sport switch is offered this long. */
+    static final long UNDO_MS = 30000;
+    private boolean autoGait;
+    private double runLine;
+    private Gait.Tracker gait;
+    private Gait.SportVote vote;
+    private MotionSensors motion;
+    /** The sport before the automatic switch, while Undo is offered; null otherwise. */
+    private String undoSport;
+    private long undoUntil;
+    /** Debug builds only: the detector's inputs and outputs every 5 s, for tuning. */
+    private Writer gaitLog;
+    private int gaitLogTick;
+
     // GPS
     private LocationManager locationManager;
     private Location lastFix;
@@ -250,6 +265,7 @@ public class Recorder implements HrManager.Listener {
         session.planTitle = plan != null ? plan.title : "";
         tracker = plan != null ? new CoachLogic.StepTracker(plan, session.hrMax) : null;
         stats = new Training.Stats(p);
+        stats.footSport = Gait.footSport(session.sport);
         gpsDistance = 0;
         anchor = null;
         lastFix = null;
@@ -262,6 +278,8 @@ public class Recorder implements HrManager.Listener {
         } catch (IOException e) {
             Log.w(TAG, "cannot open session file", e);
         }
+
+        startGait();
 
         hr.addListener(this);
         walkBreak = false;
@@ -327,6 +345,11 @@ public class Recorder implements HrManager.Listener {
      * lower alert is off meanwhile.
      */
     public void toggleWalkBreak() {
+        toggleWalkBreak(true);
+    }
+
+    /** @param tell false for the silent first mark of a session: a warm-up walk is no break */
+    private void toggleWalkBreak(boolean tell) {
         if (state != RUNNING) {
             return;
         }
@@ -335,9 +358,11 @@ public class Recorder implements HrManager.Listener {
         if (!jogging) {
             hr.setWalkBreak(walkBreak);     // a walk break lowers the low alert; a jog does not
         }
-        say(jogging ? (walkBreak ? "Jogging." : "Back to walking.")
-                : walkBreak ? "Walk break." : "Back to it.");
-        acknowledge();
+        if (tell) {
+            say(jogging ? (walkBreak ? "Jogging." : "Back to walking.")
+                    : walkBreak ? "Walk break." : "Back to it.");
+            acknowledge();
+        }
         notifyListeners();
     }
 
@@ -348,6 +373,10 @@ public class Recorder implements HrManager.Listener {
         state = RUNNING;
         autoPaused = false;
         hr.setSessionRunning(true);
+        if (autoGait) {
+            motion.take();              // what came in while paused is not this stretch
+            gait.clearWindows();
+        }
         say("Resumed.");
         acknowledge();
         notifyListeners();
@@ -371,13 +400,25 @@ public class Recorder implements HrManager.Listener {
         hr.clearSessionLimits();
         stopGps();
         closeWriter();
+        long counted = stopGait();
 
         long id = session.id;
         boolean keep = stats.activeMs >= 10000;
         if (keep) {
             session.apply(stats);
+            long footMs = stats.gaitMs[Gait.WALK] + stats.gaitMs[Gait.JOG] + stats.gaitMs[Gait.RUN];
+            if (counted > 0) {
+                session.steps = (int) counted;
+                session.cadence = footMs >= 60000 ? (int) Math.round(counted * 60000.0 / footMs) : 0;
+            }
             if (plan != null) {
                 session.stepResults = tracker != null ? tracker.results : session.stepResults;
+                if (autoGait && tracker != null) {
+                    Training.Stats replay = new Training.Stats(session.profile());
+                    replay.footSport = Gait.footSport(session.sport);
+                    CoachLogic.addStepGaits(tracker.results, plan.steps, replay,
+                            SessionStore.samples(appContext, id));
+                }
                 session.targetPct = targetTimedMs >= 60000
                         ? (int) Math.round(100.0 * inTargetMs / targetTimedMs) : -1;
                 Coach.get(appContext).markDone();
@@ -421,6 +462,7 @@ public class Recorder implements HrManager.Listener {
             }
         }
         s.dist = gpsDistance;
+        s.gait = gaitTick(s.bpm);
         s.walk = walkBreak;
         s.rr = new int[pendingRr.size()];
         for (int i = 0; i < s.rr.length; i++) {
@@ -432,6 +474,209 @@ public class Recorder implements HrManager.Listener {
         write(s.toCsv());
         workoutTick(s);
         voiceCheck();
+    }
+
+    // ------------------------------------------------------------------- gait
+
+    private void startGait() {
+        autoGait = Prefs.autoGait(appContext);
+        undoSport = null;
+        gaitLogTick = 0;
+        if (!autoGait) {
+            return;
+        }
+        runLine = Prefs.runLineKmh(appContext);
+        gait = new Gait.Tracker();
+        vote = new Gait.SportVote();
+        if (plan != null) {
+            vote.settle();              // the plan was written for its sport
+        }
+        motion = MotionSensors.get(appContext);
+        motion.start();
+        motion.take();
+        openGaitLog();
+    }
+
+    /** @return the steps counted this session, or -1 when none were */
+    private long stopGait() {
+        if (!autoGait) {
+            return -1;
+        }
+        long counted = motion.totalSteps();
+        motion.stop();
+        undoSport = null;
+        if (gaitLog != null) {
+            try {
+                gaitLog.close();
+            } catch (IOException ignored) {
+            }
+            gaitLog = null;
+        }
+        return counted;
+    }
+
+    /** One second: reads the sensors, updates the label, marks stretches, maybe switches sport. */
+    private int gaitTick(int bpm) {
+        if (!autoGait) {
+            return Gait.UNKNOWN;
+        }
+        MotionSensors.Second m = motion.take();
+        double kmh = session.gps && fresh(lastFix) && lastFix.hasSpeed()
+                && lastFix.hasAccuracy() && lastFix.getAccuracy() <= MAX_ACCURACY_M
+                ? lastFix.getSpeed() * 3.6 : -1;
+        int before = gait.current();
+        boolean changed = gait.feed(m.steps, kmh, m.bounce, bpm, session.hrMax, runLine);
+        int now = gait.current();
+        boolean marked = false;
+        if (changed) {
+            Boolean want = Gait.marked(session.sport, now);
+            // Only on a change: a press of the button holds until the next real change.
+            if (want != null && want != walkBreak) {
+                toggleWalkBreak(before != Gait.UNKNOWN);
+                marked = true;
+            }
+            // The new gait began when it first showed, not when it had held long enough.
+            long from = System.currentTimeMillis() - (gait.heldFor() - 1) * 1000L - 500;
+            rewriteSamples(null, from, now, marked);
+        }
+        String to = vote.feed(session.sport, now);
+        if (to != null) {
+            String from = session.sport;
+            applySport(to);
+            undoSport = from;
+            undoUntil = System.currentTimeMillis() + UNDO_MS;
+            say("Looks like " + Gait.NAMES[Gait.onFoot(now) && Gait.family(to) == Gait.RUNS
+                    ? Gait.RUN : now] + ". Switched to " + to.toLowerCase(Locale.ROOT) + ".");
+            acknowledge();
+            Log.i(TAG, "sport " + from + " -> " + to);
+        }
+        if (undoSport != null && System.currentTimeMillis() > undoUntil) {
+            undoSport = null;
+        }
+        logGait(m, kmh, bpm, marked, to);
+        return now;
+    }
+
+    /** The live label, or UNKNOWN when detection is off. */
+    public int currentGait() {
+        return autoGait && gait != null ? gait.current() : Gait.UNKNOWN;
+    }
+
+    /** The sport an Undo would go back to, or null when there is nothing to undo. */
+    public String undoableSport() {
+        return state != IDLE && undoSport != null && System.currentTimeMillis() <= undoUntil
+                ? undoSport : null;
+    }
+
+    /** Goes back to the sport they picked, and keeps it for the rest of the session. */
+    public void undoSportSwitch() {
+        String back = undoableSport();
+        if (back == null) {
+            return;
+        }
+        undoSport = null;
+        vote.settle();
+        applySport(back);
+        say("Back to " + back.toLowerCase(Locale.ROOT) + ".");
+        acknowledge();
+        notifyListeners();
+    }
+
+    /**
+     * Sets the session's sport (always one with GPS, so the service type stays). The walk
+     * break / jog marks mean opposite things in a run and a walk, so the samples so far are
+     * marked again from the gait each one was recorded with, and the stats replayed.
+     */
+    private void applySport(String sport) {
+        session.sport = sport;
+        Boolean want = Gait.marked(sport, gait.current());
+        walkBreak = want != null && want;
+        hr.setWalkBreak(walkBreak && !isJogMarker());
+        rewriteSamples(sport, 0, Gait.UNKNOWN, false);
+        SessionStore.save(appContext, session);
+        notifyListeners();
+    }
+
+    /**
+     * Rewrites the samples recorded so far and replays the stats from them. With a sport,
+     * every sample is marked again from its gait. Without one, the samples from {@code fromT}
+     * on take {@code newGait}, and with {@code remark} the walk / jog mark there is now too:
+     * a gait change that was held back for {@link Gait.Tracker#HOLD_S} is dated from its start.
+     */
+    private void rewriteSamples(String sport, long fromT, int newGait, boolean remark) {
+        closeWriter();
+        java.io.File f = SessionStore.csv(appContext, session.id);
+        List<Training.Sample> samples = SessionStore.samples(appContext, session.id);
+        try (Writer w = new OutputStreamWriter(new FileOutputStream(f, false),
+                StandardCharsets.UTF_8)) {
+            for (Training.Sample x : samples) {
+                if (x == null) {
+                    w.write("-\n");
+                    continue;
+                }
+                if (sport != null) {
+                    Boolean m = Gait.marked(sport, x.gait);
+                    x.walk = m != null && m;
+                } else if (x.t >= fromT) {
+                    x.gait = newGait;
+                    if (remark) {
+                        x.walk = walkBreak;
+                    }
+                }
+                w.write(x.toCsv());
+                w.write('\n');
+            }
+        } catch (IOException e) {
+            Log.w(TAG, "rewriting the session failed", e);
+        }
+        stats = SessionStore.replay(session, samples);
+        try {
+            out = new OutputStreamWriter(new FileOutputStream(f, true), StandardCharsets.UTF_8);
+        } catch (IOException e) {
+            Log.w(TAG, "cannot reopen session file", e);
+        }
+    }
+
+    private void openGaitLog() {
+        if ((appContext.getApplicationInfo().flags
+                & android.content.pm.ApplicationInfo.FLAG_DEBUGGABLE) == 0) {
+            return;
+        }
+        java.io.File dir = new java.io.File(appContext.getFilesDir(), "gait");
+        if (!dir.isDirectory() && !dir.mkdirs()) {
+            return;
+        }
+        try {
+            gaitLog = new OutputStreamWriter(new FileOutputStream(
+                    new java.io.File(dir, session.id + ".csv"), true), StandardCharsets.UTF_8);
+            gaitLog.write("t,sport,steps5s,spm,kmh,kmhMed,bounceP95,bounceMed,bpm,raw,gait,walkFlag,event\n");
+        } catch (IOException e) {
+            gaitLog = null;
+        }
+    }
+
+    private int logSteps;
+
+    private void logGait(MotionSensors.Second m, double kmh, int bpm, boolean marked,
+            String switchedTo) {
+        if (gaitLog == null) {
+            return;
+        }
+        logSteps += Math.max(0, m.steps);
+        boolean event = marked || switchedTo != null;
+        if (++gaitLogTick % 5 != 0 && !event) {
+            return;
+        }
+        try {
+            gaitLog.write(String.format(Locale.ROOT, "%d,%s,%d,%d,%.1f,%.1f,%.2f,%.2f,%d,%s,%s,%s,%s\n",
+                    System.currentTimeMillis(), session.sport, m.steps < 0 ? -1 : logSteps,
+                    gait.spm(), kmh, gait.medianKmh(), gait.medianBounce(), m.bounceMedian, bpm,
+                    Gait.NAMES[gait.raw()], Gait.NAMES[gait.current()], walkBreak ? "w" : "",
+                    switchedTo != null ? "sport:" + switchedTo : marked ? "mark" : ""));
+            gaitLog.flush();
+        } catch (IOException ignored) {
+        }
+        logSteps = 0;
     }
 
     // ---------------------------------------------------------------- workout

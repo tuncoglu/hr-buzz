@@ -41,6 +41,18 @@ if [ -z "${DEBUG_BUILD:-}" ]; then
     MANIFEST="$OUT/AndroidManifest.xml"
     grep -v 'android:debuggable' AndroidManifest.xml > "$MANIFEST"
 fi
+# DEV_ID=1 (debug builds only): a separate app, com.enftc.hrbuzz.dev, "HR Buzz dev", that
+# installs next to the Play build without touching its data.
+RENAME=()
+if [ -n "${DEV_ID:-}" ]; then
+    [ -n "${DEBUG_BUILD:-}" ] || { echo "DEV_ID needs DEBUG_BUILD=1"; exit 1; }
+    MANIFEST="$OUT/AndroidManifest.xml"
+    sed -e 's/com\.enftc\.hrbuzz\.export/com.enftc.hrbuzz.dev.export/' \
+        -e 's/android:label="@string\/app_name"/android:label="HR Buzz dev"/' \
+        AndroidManifest.xml > "$MANIFEST"
+    RENAME=(--rename-manifest-package com.enftc.hrbuzz.dev)
+    APK="hr-buzz-dev.apk"
+fi
 
 echo "==> linking resources"
 "$BT/aapt2" link \
@@ -53,6 +65,7 @@ echo "==> linking resources"
     ${DEBUG_BUILD:+--debug-mode} \
     --version-code "$VERSION_CODE" \
     --version-name "$VERSION_NAME" \
+    ${RENAME[@]+"${RENAME[@]}"} \
     "$OUT/res.zip"
 
 echo "==> compiling java"

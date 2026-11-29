@@ -35,6 +35,8 @@ public class TrainingActivity extends Activity implements Recorder.Listener, HrM
     private Ui.Tile[] tiles;
     private Button pauseButton;
     private Button walkButton;
+    /** Shown for a while after the sport was switched by itself. */
+    private Button undoButton;
     private Button finishButton;
     private TextView hint;
     private boolean gps;
@@ -126,6 +128,15 @@ public class TrainingActivity extends Activity implements Recorder.Listener, HrM
 
         root.addView(new View(this), new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, 0, 1));
+
+        undoButton = new Button(this, null, 0, R.style.SecondaryButton);
+        undoButton.setAllCaps(false);
+        undoButton.setVisibility(View.GONE);
+        undoButton.setOnClickListener(v -> recorder.undoSportSwitch());
+        LinearLayout.LayoutParams ul = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, Ui.dp(this, 56));
+        ul.bottomMargin = Ui.dp(this, 10);
+        root.addView(undoButton, ul);
 
         walkButton = new Button(this, null, 0, R.style.SecondaryButton);
         walkButton.setText("Walk break");
@@ -313,6 +324,12 @@ public class TrainingActivity extends Activity implements Recorder.Listener, HrM
         finish();
     }
 
+    /** The sport a gait looks like, for "Running · jogging" style lines. */
+    private static String g2sport(int gait) {
+        String sport = Gait.sportFor(Gait.family(gait));
+        return sport != null ? sport : "";
+    }
+
     private void update() {
         if (!recorder.isRecording()) {
             openSummaryAndClose();
@@ -324,8 +341,17 @@ public class TrainingActivity extends Activity implements Recorder.Listener, HrM
 
         boolean walking = recorder.isWalkBreak();
         boolean jog = recorder.isJogMarker();       // in a walk the button marks jogging
+        int g = recorder.currentGait();
+        String seen = Gait.moving(g) && !g2sport(g).equals(s.sport) || g == Gait.JOG
+                ? " \u00b7 " + Gait.NAMES[g] : "";
         sportView.setText(paused ? s.sport + " \u00b7 paused"
-                : walking ? s.sport + (jog ? " \u00b7 jogging" : " \u00b7 walk break") : s.sport);
+                : walking ? s.sport + (jog ? " \u00b7 jogging" : " \u00b7 walk break")
+                : s.sport + seen);
+        String undo = recorder.undoableSport();
+        undoButton.setVisibility(undo != null ? View.VISIBLE : View.GONE);
+        if (undo != null) {
+            undoButton.setText("Undo: back to " + undo.toLowerCase(java.util.Locale.ROOT));
+        }
         // Running and walking only, and not while paused: both keep recording.
         walkButton.setVisibility("Running".equals(s.sport) || "Walking".equals(s.sport)
                 ? View.VISIBLE : View.GONE);

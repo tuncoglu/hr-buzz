@@ -326,6 +326,31 @@ public class MainActivity extends Activity implements HrManager.Listener, Record
         return plan != null && !plan.rest ? plan : null;
     }
 
+    /** Debug builds only: a short planned session to try the walk / jog / run detection. */
+    private static CoachLogic.Plan testPlan(String date) {
+        CoachLogic.Plan p = new CoachLogic.Plan();
+        p.date = date;
+        p.title = "Test walk / jog / run";
+        p.sport = "Running";
+        p.message = "A short test of the walking, jogging and running detection.";
+        p.steps.add(testStep("Warm-up walk", 3, 1, 2, "Walk easy."));
+        p.steps.add(testStep("Walk, jog, run", 10, 1, 4,
+                "Mix walking, jogging and running as you like. No buttons."));
+        p.steps.add(testStep("Cool-down walk", 3, 1, 2, "Walk it off."));
+        return p;
+    }
+
+    private static CoachLogic.Step testStep(String name, int minutes, int low, int high,
+            String cue) {
+        CoachLogic.Step s = new CoachLogic.Step();
+        s.name = name;
+        s.minutes = minutes;
+        s.zoneLow = low;
+        s.zoneHigh = high;
+        s.cue = cue;
+        return s;
+    }
+
     private void startPlan() {
         if (Coach.get(this).todayPlan() == null) {
             Toast.makeText(this, "No plan for today yet", Toast.LENGTH_SHORT).show();
@@ -355,6 +380,14 @@ public class MainActivity extends Activity implements HrManager.Listener, Record
         CoachLogic.Plan waiting = pendingPlan();
         showRecorder(waiting);      // its label depends on whether a plan is waiting
         Coach coach = Coach.get(this);
+        if ((getApplicationInfo().flags & android.content.pm.ApplicationInfo.FLAG_DEBUGGABLE) != 0) {
+            Button test = secondary("Dev: test plan, walk 3 \u00b7 walk/jog/run 10 \u00b7 walk 3");
+            test.setOnClickListener(v -> {
+                coach.savePlan(testPlan(coach.today()));
+                startPlan();
+            });
+            coachCard.addView(test, btnLp(0));
+        }
         if (!coach.isEnabled()) {
             coachCard.addView(label("COACH"));
             coachCard.addView(gap(Ui.text(this, "A coach that plans each day around your goal, "
@@ -826,6 +859,11 @@ public class MainActivity extends Activity implements HrManager.Listener, Record
                 && checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS)
                 != PackageManager.PERMISSION_GRANTED) {
             needed.add(Manifest.permission.POST_NOTIFICATIONS);
+        }
+        if (Prefs.autoGait(this) && !MotionSensors.canCountSteps(this)
+                && !Prefs.of(this).getBoolean("askedActivity", false)) {
+            needed.add(Manifest.permission.ACTIVITY_RECOGNITION);     // asked once; speed works without
+            Prefs.of(this).edit().putBoolean("askedActivity", true).apply();
         }
         if (!needed.isEmpty()) {
             requestPermissions(needed.toArray(new String[0]), REQ_PERMISSIONS);

@@ -1,6 +1,6 @@
 # HR Buzz privacy policy
 
-_Last updated: 2 November 2026. Published by ENFTC. Contact: privacy@sourdoughcalculator.uk._
+_Last updated: 29 November 2026. Published by ENFTC. Contact: privacy@sourdoughcalculator.uk._
 
 HR Buzz ("the app"; "we" below means ENFTC, its publisher) is a heart-rate training app for Bluetooth chest straps. It has no account, no ads and no analytics, and it does not send anything to us. Everything it records stays on your phone unless you turn on the optional features described below.
 
@@ -13,13 +13,14 @@ HR Buzz ("the app"; "we" below means ENFTC, its publisher) is a heart-rate train
 | Your profile: age, sex, weight, max heart rate | Zones and calorie estimates | Stays on your phone; sent to the coach if you turn it on (see below) |
 | Session history, notes, how you felt | Summaries, progress, export | Stays on your phone; totals are sent to the coach if you turn it on |
 | Steps, workouts, and optionally sleep, distance, resting heart rate and HRV from Health Connect | "Move minutes", and context for the coach. Off by default; read-only | Stays on your phone; daily totals are sent to the coach if you turn it on |
+| Steps and motion from your phone's (or watch's) own sensors ("Physical activity") | Telling walking, jogging, running and cycling apart during a session. The readings are never stored, only the result | Stays on your device; the minutes of each are sent to the coach if you turn it on |
 | Bluetooth ("Nearby devices") | Finding and connecting to your strap | Stays on your phone |
 
 ## Optional coach (off by default)
 
 If you set up the coach, HR Buzz sends training information to the third-party AI service **you choose** by pasting your own API key: **OpenAI** (ChatGPT, `api.openai.com`), **Anthropic** (Claude, `api.anthropic.com`), **Google** (Gemini, `generativelanguage.googleapis.com`) or **DeepSeek** (`api.deepseek.com`). It uses it to write plans and post-session comments. HR Buzz recognises which service a key belongs to, asks that service which models the key can use, and picks one; it contacts only that service. This is the only time the app uses the network.
 
-- **Sent:** session totals (date, sport, duration, distance, average and maximum heart rate, minutes per zone, kilometre splits, training load, how you felt, talk test, notes), trends calculated from them, resting-test results, check-ins, the coach's plan history and what it keeps in mind, Health Connect daily totals if you turned them on, and your age, sex, weight and max heart rate.
+- **Sent:** session totals (date, sport, duration, distance, average and maximum heart rate, minutes per zone, kilometre splits, minutes of walking, jogging, running and cycling, training load, how you felt, talk test, notes), trends calculated from them, resting-test results, check-ins, the coach's plan history and what it keeps in mind, Health Connect daily totals if you turned them on, and your age, sex, weight and max heart rate.
 - **Never sent:** GPS or location, second-by-second heart rate, RR data, your name.
 - You can see the exact last request in Coach settings ("See the last message sent").
 - The service you chose handles that data under its own terms and privacy policy (OpenAI, Anthropic, Google or DeepSeek); read them before turning the coach on.

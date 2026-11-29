@@ -36,6 +36,7 @@ public class LiveActivity extends Activity implements WristHr.Listener {
     private TextView number;
     private TextView unit;
     private TextView pill;
+    private Button undo;
     private TextView bottom;
     private Button pauseButton;
     private View metrics;
@@ -201,6 +202,21 @@ public class LiveActivity extends Activity implements WristHr.Listener {
         pill = Wu.text(this, "", 17, Wu.TEXT, true);
         pill.setPadding(Wu.px(this, 16), Wu.px(this, 6), Wu.px(this, 16), Wu.px(this, 6));
         page.addView(pill, top(244));
+
+        // After the sport switched by itself: one tap puts back what they picked.
+        undo = Wu.button(this, "", Wu.BUTTON, Wu.TEXT, 52);
+        undo.setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX, Wu.textPx(this, 16));
+        undo.setPadding(Wu.px(this, 18), 0, Wu.px(this, 18), 0);
+        undo.setVisibility(View.GONE);
+        undo.setOnClickListener(v -> {
+            recorder.undoSportSwitch();
+            refresh();
+        });
+        FrameLayout.LayoutParams ul = new FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT, Wu.px(this, 52),
+                Gravity.TOP | Gravity.CENTER_HORIZONTAL);
+        ul.topMargin = Wu.px(this, 238);
+        page.addView(undo, ul);
 
         bottom = Wu.text(this, "", 17, Wu.MUTED, true);
         FrameLayout.LayoutParams b = new FrameLayout.LayoutParams(
@@ -377,7 +393,15 @@ public class LiveActivity extends Activity implements WristHr.Listener {
         number.setText(bpm > 0 ? String.valueOf(bpm) : "--");
         number.setTextColor(above ? Wu.ALERT : Wu.TEXT);
         int spm = paused ? 0 : StepSensor.get(this).spm();
-        unit.setText(spm > 0 ? "bpm  \u00b7  " + spm + " spm" : "bpm");
+        int g = paused ? Gait.UNKNOWN : recorder.currentGait();
+        String doing = Gait.moving(g) ? Gait.NAMES[g] : null;
+        unit.setText(doing != null ? doing + (spm > 0 ? "  \u00b7  " + spm + " spm" : "")
+                : spm > 0 ? "bpm  \u00b7  " + spm + " spm" : "bpm");
+        String back = recorder.undoableSport();
+        undo.setVisibility(back != null ? View.VISIBLE : View.GONE);
+        if (back != null) {
+            undo.setText(session.sport + " \u00b7 Undo");
+        }
 
         String text;
         int bg;
@@ -409,6 +433,7 @@ public class LiveActivity extends Activity implements WristHr.Listener {
         pill.setText(text);
         pill.setTextColor(fg);
         pill.setBackground(Wu.pill(bg, this, 18));
+        pill.setVisibility(back != null ? View.INVISIBLE : View.VISIBLE);
 
         if (session.gps) {
             bottom.setText(Training.km(st.distanceM) + " km     " + Training.pace(st.speed())

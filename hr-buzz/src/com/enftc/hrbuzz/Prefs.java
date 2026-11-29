@@ -204,6 +204,20 @@ final class Prefs {
         return of(c).getBoolean("calmAlerts", true);
     }
 
+    /** Tell walking, jogging, running and cycling apart during a session. On unless turned off. */
+    static boolean autoGait(Context c) {
+        return of(c).getBoolean("autoGait", true);
+    }
+
+    /** Where jogging becomes running, km/h. */
+    static double runLineKmh(Context c) {
+        return of(c).getFloat("runLineKmh", (float) Gait.RUN_LINE_KMH);
+    }
+
+    /** Pace choices for the jog / run line, min:s per km, and the km/h they stand for. */
+    static final String[] RUN_LINE_PACES = {"7:00", "6:30", "6:00", "5:30", "5:00"};
+    static final double[] RUN_LINE_KMH = {60 / 7.0, 60 / 6.5, 10, 60 / 5.5, 12};
+
     /** Pause by itself when standing still. Off unless turned on. */
     static boolean autoPause(Context c) {
         return of(c).getBoolean("autoPause", false);
