@@ -16,8 +16,8 @@ export PATH="$JAVA_HOME/bin:$PATH"
 
 MIN_SDK=34
 TARGET_SDK=37
-VERSION_CODE="${VERSION_CODE:-101}"
-VERSION_NAME="${VERSION_NAME:-1.0}"
+VERSION_CODE="${VERSION_CODE:-102}"
+VERSION_NAME="${VERSION_NAME:-1.1}"
 OUT="build-wear"
 if [ -n "${DEBUG_BUILD:-}" ]; then
     APK="hr-buzz-wear.apk"
