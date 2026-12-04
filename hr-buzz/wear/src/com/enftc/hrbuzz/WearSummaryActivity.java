@@ -48,7 +48,7 @@ public class WearSummaryActivity extends Activity {
         fresh = getIntent().getBooleanExtra(EXTRA_FRESH, false);
         scroll = new ScrollView(this);
         scroll.setBackgroundColor(Wu.BLACK);
-        scroll.setVerticalScrollBarEnabled(false);
+        scroll.setVerticalScrollBarEnabled(true);   // Wear App Quality: a scrolling view shows its scroll bar
         scroll.setFocusable(true);
         scroll.setFocusableInTouchMode(true);
         setContentView(scroll);

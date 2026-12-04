@@ -38,7 +38,7 @@ public class SportActivity extends Activity {
 
         ScrollView scroll = new ScrollView(this);
         scroll.setBackgroundColor(Wu.BLACK);
-        scroll.setVerticalScrollBarEnabled(false);
+        scroll.setVerticalScrollBarEnabled(true);   // Wear App Quality: a scrolling view shows its scroll bar
         scroll.setFocusable(true);
         scroll.setFocusableInTouchMode(true);
         scroll.addView(page, new FrameLayout.LayoutParams(

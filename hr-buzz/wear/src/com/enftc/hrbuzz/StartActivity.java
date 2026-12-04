@@ -47,7 +47,7 @@ public class StartActivity extends Activity implements WristHr.Listener {
         gps = new GpsProbe(this, this::onHeart);
         scroll = new ScrollView(this);
         scroll.setBackgroundColor(Wu.BLACK);
-        scroll.setVerticalScrollBarEnabled(false);
+        scroll.setVerticalScrollBarEnabled(true);   // Wear App Quality: a scrolling view shows its scroll bar
         scroll.setFocusable(true);
         scroll.setFocusableInTouchMode(true);
         setContentView(scroll);
