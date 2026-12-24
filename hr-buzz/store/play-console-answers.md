@@ -24,7 +24,7 @@ All reads, no writes:
 - `READ_SLEEP`, `READ_DISTANCE`, `READ_RESTING_HEART_RATE`, `READ_HEART_RATE_VARIABILITY`: optional "Allow sleep, distance and heart data"; only used to judge recovery and tell the coach about your last 14 days. These four are the likeliest to be questioned: if you do not want to defend them, remove them from the manifest and `HealthSync.PERMISSIONS`.
 
 ## Location permissions declaration (ACCESS_FINE_LOCATION, due 28 Jan 2027)
-Draft, 2026-12-24; not submitted yet. Without it Play blocks updates from that date.
+Submitted for review 2026-12-24 with this text (Live tracking only). Without it Play blocks updates from that date.
 - **User-facing features:** tick **Live tracking** only.
 - **Precise location reason** (paste as is):
 
