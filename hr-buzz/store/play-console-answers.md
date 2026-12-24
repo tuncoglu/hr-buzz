@@ -23,6 +23,19 @@ All reads, no writes:
 - `ACTIVITY_RECOGNITION` (2.6, phone; the watch had it already): the step detector during a session, to tell walking, jogging, running and cycling apart on the device. Not a Play-declared permission. Data safety needs no change: steps are already listed under Fitness info, and the minutes of each gait go to the coach's AI service only when the coach is on, as declared.
 - `READ_SLEEP`, `READ_DISTANCE`, `READ_RESTING_HEART_RATE`, `READ_HEART_RATE_VARIABILITY`: optional "Allow sleep, distance and heart data"; only used to judge recovery and tell the coach about your last 14 days. These four are the likeliest to be questioned: if you do not want to defend them, remove them from the manifest and `HealthSync.PERMISSIONS`.
 
+## Location permissions declaration (ACCESS_FINE_LOCATION, due 28 Jan 2027)
+Draft, 2026-12-24; not submitted yet. Without it Play blocks updates from that date.
+- **User-facing features:** tick **Live tracking** only.
+- **Precise location reason** (paste as is):
+
+> HR Buzz records outdoor workouts (running, walking, cycling) on the phone and on Wear OS. When the user starts a GPS sport, the app reads GPS about once a second until the session ends, and uses it to show live distance and pace, time each kilometre split, tell walking, running and cycling apart, and draw the route in the session summary and in the TCX/GPX file the user can export.
+>
+> Approximate location is not sufficient: it is only accurate to a few square kilometres, which can be larger than the whole workout. Distance, pace, splits and the route cannot be calculated from it. The app itself discards any fix less accurate than 25 metres.
+>
+> The location button is not sufficient: it is meant for a one-off action, while a workout needs continuous fixes for its whole length, usually with the screen off and the phone in a pocket or armband. The recording runs in a foreground service that the user starts, with an ongoing notification, and it stops when the user finishes the session.
+>
+> On the phone, location permission is requested when the user first starts a GPS sport. On the watch it is requested when the user first starts a session; once granted, the start screen also checks for a GPS signal while it is open and a GPS sport is selected, so the user knows when the run can begin. Without the permission the app still records heart rate. The app does not request background location. Location data stays on the device: it is not sent to us, to the AI coach or to any third party, and leaves the device only if the user exports a session.
+
 ## Foreground services (phone)
 - `connectedDevice`: keeps the Bluetooth link to the heart-rate strap alive while the screen is off during a session or alert monitoring.
 - `location`: records distance, pace and route while the screen is off during a GPS sport.

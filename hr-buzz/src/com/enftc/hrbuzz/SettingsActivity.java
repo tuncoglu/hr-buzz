@@ -344,7 +344,8 @@ public class SettingsActivity extends Activity {
         try {
             startActivity(new Intent(HealthConnectManager.ACTION_MANAGE_HEALTH_PERMISSIONS)
                     .putExtra(Intent.EXTRA_PACKAGE_NAME, getPackageName()));
-        } catch (ActivityNotFoundException e) {
+        } catch (ActivityNotFoundException | SecurityException e) {
+            // Some phones (seen on a Redmi, Android 16) refuse to open that screen for an app.
             Toast.makeText(this, "Allow steps and exercise for HR Buzz in Health Connect",
                     Toast.LENGTH_LONG).show();
         }
