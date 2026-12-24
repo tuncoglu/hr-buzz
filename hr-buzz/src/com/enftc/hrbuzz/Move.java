@@ -28,6 +28,29 @@ public final class Move {
     private Move() {
     }
 
+    /** The Settings line while nothing is read; {@code wanted} = the switch was left on. */
+    public static String offStatus(boolean wanted) {
+        return wanted ? "Off: HR Buzz has no access in Health Connect"
+                : "Off: nothing is read, and no copy is kept";
+    }
+
+    /** The Settings line while the switch is on; {@code last} is null before the first read. */
+    public static String onStatus(Summary last, long now, ZoneId zone, boolean failed) {
+        if (last == null) {
+            return failed ? "On, but Health Connect couldn't be read"
+                    : "On: reading Health Connect\u2026";
+        }
+        LocalDate today = Instant.ofEpochMilli(now).atZone(zone).toLocalDate();
+        java.time.ZonedDateTime at = Instant.ofEpochMilli(last.asOf).atZone(zone);
+        String when = at.format(java.time.format.DateTimeFormatter.ofPattern(
+                at.toLocalDate().equals(today) ? "HH:mm" : "d MMM HH:mm", java.util.Locale.UK));
+        if (failed) {
+            return "On, but Health Connect couldn't be read. Last updated " + when;
+        }
+        int min = last.lastWeek(today)[0];
+        return "On: " + (min < 0 ? "" : min + " min today, ") + "updated " + when;
+    }
+
     /** Collects step intervals and workout spans, then counts the minutes per local day. */
     public static final class Counter {
         /** origin -> minute index -> steps. Phone and watch both write steps for the same walk. */

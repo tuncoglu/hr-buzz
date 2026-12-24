@@ -109,6 +109,7 @@ Settings → Activity → **Move minutes** reads your steps and workouts from He
 - **Sleep, distance and heart data.** If you also allow them, the last 14 days of sleep (hours, when you fell asleep and woke), steps, km, resting heart rate and HRV are read for the coach. Steps and workouts are all move minutes need; the rest is optional (Settings → Activity → *Allow sleep, distance and heart data*).
 - **Read-only.** Nothing is written to Health Connect. Health Connect only allows reading while the app is open, so the data is refreshed when you open HR Buzz and the morning plan uses the last read.
 - **Privacy.** On the phone, plus, if the coach is on, the daily totals sent to the coach's AI service (never the records, times or workouts behind them). Turning it off forgets them.
+- **What the switch is doing.** A line under it says so ("On: 34 min today, updated 19:40", or "Off: nothing is read, and no copy is kept"). Android asks for access only once; **Manage access** opens Health Connect to change or remove it.
 
 ## Zones and calories
 

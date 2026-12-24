@@ -22,6 +22,7 @@ public final class MoveTest {
         midnight();
         level();
         farAbove();
+        status();
         if (failures > 0) {
             System.out.println(failures + " check(s) FAILED");
             System.exit(1);
@@ -98,6 +99,23 @@ public final class MoveTest {
         eq("sessions in the week", 2L, w[0]);
         eq("their time", 60 * MIN, w[1]);
         eq("their distance", 7500L, w[2]);
+    }
+
+    private static void status() {
+        eq("off", "Off: nothing is read, and no copy is kept", Move.offStatus(false));
+        eq("access removed", "Off: HR Buzz has no access in Health Connect", Move.offStatus(true));
+        eq("first read", "On: reading Health Connect\u2026", Move.onStatus(null, T0, LONDON, false));
+        eq("first read failed", "On, but Health Connect couldn't be read",
+                Move.onStatus(null, T0, LONDON, true));
+        Map<LocalDate, Integer> m = new java.util.HashMap<>();
+        m.put(DAY, 34);
+        Move.Summary s = new Move.Summary(m, T0);
+        eq("read today", "On: 34 min today, updated 10:00",
+                Move.onStatus(s, T0 + 5 * MIN, LONDON, false));
+        eq("later read failed", "On, but Health Connect couldn't be read. Last updated 10:00",
+                Move.onStatus(s, T0 + 5 * MIN, LONDON, true));
+        eq("last read yesterday", "On: updated 21 Oct 10:00",
+                Move.onStatus(s, T0 + 24 * 60 * MIN, LONDON, false));
     }
 
     private static void eq(String name, Object want, Object got) {

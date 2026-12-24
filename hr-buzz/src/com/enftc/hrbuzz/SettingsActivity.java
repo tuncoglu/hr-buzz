@@ -2,6 +2,7 @@ package com.enftc.hrbuzz;
 
 import android.app.Activity;
 import android.content.ActivityNotFoundException;
+import android.content.Context;
 import android.content.Intent;
 import android.content.SharedPreferences;
 import android.health.connect.HealthConnectManager;
@@ -21,6 +22,7 @@ import android.widget.TextView;
 import android.widget.Toast;
 
 import java.text.SimpleDateFormat;
+import java.time.ZoneId;
 import java.util.Date;
 import java.util.List;
 import java.util.Locale;
@@ -47,7 +49,11 @@ public class SettingsActivity extends Activity {
     private TextView strapText;
     private Button batteryButton;
     private Switch moveSwitch;
+    private TextView moveStatus;
+    private Button moveManage;
     private static final int REQ_HEALTH = 7;
+    /** Health Connect's home screen; the framework has no public constant for it. */
+    private static final String HEALTH_HOME = "android.health.connect.action.HEALTH_HOME_SETTINGS";
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -201,6 +207,9 @@ public class SettingsActivity extends Activity {
         moveSwitch.setChecked(Prefs.moveOn(this) && HealthSync.granted(this));
         moveSwitch.setOnCheckedChangeListener((b, on) -> setMove(on));
         moveRow.addView(moveSwitch);
+        moveStatus = Ui.text(this, "", 15, Ui.TEXT2);
+        moveStatus.setPadding(0, Ui.dp(this, 4), 0, Ui.dp(this, 4));
+        activity.addView(moveStatus);
         hint(activity, "Reads steps and workouts from Health Connect (where Google Fit, "
                 + "Fitbit, Pixel Watch and most fitness apps save them) and counts the minutes "
                 + "you were moving, shown on the home screen. If you allow them, it also reads "
@@ -214,6 +223,11 @@ public class SettingsActivity extends Activity {
             more.setOnClickListener(v -> requestPermissions(HealthSync.PERMISSIONS, REQ_HEALTH));
             activity.addView(more);
         }
+        moveManage = new Button(this, null, 0, R.style.SecondaryButton);
+        moveManage.setText("Manage access");
+        moveManage.setAllCaps(false);
+        moveManage.setOnClickListener(v -> openHealthConnect());
+        activity.addView(moveManage);
 
         // ---- training screen
         section(root, "Training screen");
@@ -309,12 +323,64 @@ public class SettingsActivity extends Activity {
         batteryButton.setText(MainActivity.batteryUnrestricted(this)
                 ? "Battery use: unrestricted \u2713" : "Allow unrestricted battery use");
         batteryButton.setEnabled(!MainActivity.batteryUnrestricted(this));
+        refreshMove();
+    }
+
+    /** Says what the switch is doing, reading Health Connect again when it is on. */
+    private void refreshMove() {
+        boolean available = HealthSync.available(this);
+        boolean granted = available && HealthSync.granted(this);
+        boolean on = Prefs.moveOn(this);
+        Ui.show(moveManage, available);
+        if (moveSwitch.isChecked() != (on && granted)) {
+            // Access can change in Health Connect while this screen is in the background.
+            moveSwitch.setOnCheckedChangeListener(null);
+            moveSwitch.setChecked(on && granted);
+            moveSwitch.setOnCheckedChangeListener((b, c) -> setMove(c));
+        }
+        if (!available) {
+            moveStatus.setText("Needs Android 14 or newer");
+            return;
+        }
+        if (!on || !granted) {
+            moveStatus.setText(Move.offStatus(on));
+            return;
+        }
+        moveStatus.setText(Move.onStatus(HealthSync.cached(this), System.currentTimeMillis(),
+                ZoneId.systemDefault(), false));
+        Context app = getApplicationContext();
+        new Thread(() -> {
+            boolean failed = HealthSync.sync(app) == null;
+            runOnUiThread(() -> {
+                if (!isDestroyed() && Prefs.moveOn(this) && HealthSync.granted(this)) {
+                    moveStatus.setText(Move.onStatus(HealthSync.cached(this),
+                            System.currentTimeMillis(), ZoneId.systemDefault(), failed));
+                }
+            });
+        }, "move-status").start();
+    }
+
+    /** HR Buzz's own page in Health Connect, else its home screen, else say where to look. */
+    private void openHealthConnect() {
+        Intent[] screens = {new Intent(HealthConnectManager.ACTION_MANAGE_HEALTH_PERMISSIONS)
+                .putExtra(Intent.EXTRA_PACKAGE_NAME, getPackageName()), new Intent(HEALTH_HOME)};
+        for (Intent screen : screens) {
+            try {
+                startActivity(screen);
+                return;
+            } catch (ActivityNotFoundException | SecurityException e) {
+                // Some phones (seen on a Redmi, Android 16) refuse to open it for an app.
+            }
+        }
+        Toast.makeText(this, "Open Health Connect in Android's settings to change HR Buzz's access",
+                Toast.LENGTH_LONG).show();
     }
 
     private void setMove(boolean on) {
         if (!on) {
             prefs.edit().putBoolean("moveOn", false).apply();
             HealthSync.forget(this);
+            refreshMove();
             return;
         }
         if (!HealthSync.available(this)) {
@@ -323,6 +389,7 @@ public class SettingsActivity extends Activity {
                     .show();
         } else if (HealthSync.granted(this)) {
             prefs.edit().putBoolean("moveOn", true).apply();
+            refreshMove();
         } else {
             requestPermissions(HealthSync.PERMISSIONS, REQ_HEALTH);
         }
@@ -337,18 +404,12 @@ public class SettingsActivity extends Activity {
         }
         if (HealthSync.granted(this)) {
             prefs.edit().putBoolean("moveOn", true).apply();
+            refreshMove();
             return;
         }
         moveSwitch.setChecked(false);
         // After two refusals Android stops asking: send them to Health Connect's own screen.
-        try {
-            startActivity(new Intent(HealthConnectManager.ACTION_MANAGE_HEALTH_PERMISSIONS)
-                    .putExtra(Intent.EXTRA_PACKAGE_NAME, getPackageName()));
-        } catch (ActivityNotFoundException | SecurityException e) {
-            // Some phones (seen on a Redmi, Android 16) refuse to open that screen for an app.
-            Toast.makeText(this, "Allow steps and exercise for HR Buzz in Health Connect",
-                    Toast.LENGTH_LONG).show();
-        }
+        openHealthConnect();
     }
 
     private void refreshProfile() {

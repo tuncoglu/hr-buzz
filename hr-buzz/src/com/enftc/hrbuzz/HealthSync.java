@@ -212,6 +212,11 @@ final class HealthSync {
         } catch (JSONException e) {
             return null;
         }
+        if (!Prefs.moveOn(c)) {
+            // Switched off while this was reading: keep no copy.
+            forget(c);
+            return null;
+        }
         return new Move.Summary(days, now);
     }
 
