@@ -65,3 +65,9 @@ From 2.4 the Play build is the Gradle one (`ondevice/build.sh release`): it adds
 - **Size:** the download grows from about 200 KB to about 4 MB (bundle) / 11 MB (APK); minSdk 31 and targetSdk 37 are unchanged.
 - **Upload:** `ondevice/build.sh release` writes `hr-buzz-ondevice-release.aab`, signed with the same upload key as before. Version codes must keep rising (2.4 is code 6).
 - **Policy:** `store/privacy-policy.md` has the new sections; redeploy it (`python3 store/deploy-privacy.py deploy`) before the release goes to review.
+
+## Store listing translations
+`listing/<locale>/short.txt` and `full.txt` (fr-FR, de-DE, es-ES, it-IT), sent for review 2026-12-30.
+The app itself is English only, and each translation says so. When `listing/full.txt` changes, update
+these too. The CI service account has no "Manage store presence" permission: listings are edited in
+the Console.
