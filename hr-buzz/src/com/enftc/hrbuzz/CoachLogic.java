@@ -480,7 +480,7 @@ public final class CoachLogic {
                     + "|breathless|can.?t (catch my )?breath|couldn.?t (catch my )?breath"
                     + "|short(ness)? of breath|struggl\\w* to breathe"
                     + "|out of breath" + GAP + "(walking|stairs|upstairs|at rest|lying|sitting|in bed)"
-                    + "|heart attack|cardiac arrest|(having|had) a stroke",
+                    + "|heart attack|cardiac arrest|(having|had) a stroke|vertigo|syncope|malaise",
             Pattern.CASE_INSENSITIVE);
     /** "no chest pain", "not dizzy at all": a denial right before the match. */
     private static final Pattern DENIAL = Pattern.compile(
@@ -622,22 +622,28 @@ public final class CoachLogic {
                 .replace("\u0153", "oe");
     }
 
+    /** The symptom lists in Emergency's language order: en, fr, de, es, it. */
+    static final Pattern[] SYMPTOMS = {RED_FLAGS, RED_FLAGS_FR, RED_FLAGS_DE, RED_FLAGS_ES,
+            RED_FLAGS_IT};
+
     /**
-     * True when a message mentions a symptom that must never be coached through. Errs towards
-     * yes: a needless rest day costs little, coaching through chest pain could cost a lot.
+     * True when a message mentions a symptom, an emergency or suicidal thoughts, which must
+     * never reach the model (see {@link Emergency}). Errs towards yes: a needless rest day
+     * costs little, coaching through chest pain could cost a lot.
      */
     public static boolean redFlag(String text) {
-        if (text == null) {
-            return false;
-        }
-        String t = plain(text);
-        return mentions(RED_FLAGS, t, true) || mentions(RED_FLAGS_FR, t, false)
-                || mentions(RED_FLAGS_DE, t, false) || mentions(RED_FLAGS_ES, t, false)
-                || mentions(RED_FLAGS_IT, t, false);
+        return Emergency.flag(text, "") != null;
+    }
+
+    /** Notes as the model may see them. */
+    private static String notesForModel(String notes, int max) {
+        Emergency.Flag f = Emergency.flag(notes, "");
+        return f == null ? trim(notes, max) : f.kind == Emergency.CRISIS ? "(withheld)"
+                : "(withheld: mentions a symptom)";
     }
 
     /** A match that is not denied right before it. */
-    private static boolean mentions(Pattern flags, String text, boolean english) {
+    static boolean mentions(Pattern flags, String text, boolean english) {
         Matcher m = flags.matcher(text);
         while (m.find()) {
             String before = text.substring(Math.max(0, m.start() - 40), m.start());
@@ -652,20 +658,21 @@ public final class CoachLogic {
     /** Red-flag notes from this long ago still make today a rest day. */
     static final long RED_FLAG_NOTE_MS = 48 * 3600 * 1000L;
 
-    /** True when a session in the last two days has notes that mention a red-flag symptom. */
-    public static boolean recentRedFlag(List<SessionInfo> sessions, long now) {
+    /**
+     * The symptom or emergency in the notes of a session in the last two days; null: none. A
+     * crisis is not a reason to change the training plan.
+     */
+    public static Emergency.Flag recentRedFlag(List<SessionInfo> sessions, long now,
+            String phoneLang) {
         for (SessionInfo si : sessions) {
-            if (now - si.start <= RED_FLAG_NOTE_MS && redFlag(si.notes)) {
-                return true;
+            Emergency.Flag f = now - si.start <= RED_FLAG_NOTE_MS
+                    ? Emergency.flag(si.notes, phoneLang) : null;
+            if (f != null && f.kind != Emergency.CRISIS) {
+                return f;
             }
         }
-        return false;
+        return null;
     }
-
-    public static final String RED_FLAG_REPLY = "Please stop training for now. Chest pain, "
-            + "fainting, dizziness, a racing or irregular heartbeat or unusual breathlessness need "
-            + "a doctor, not a coach. If it is happening right now or feels severe, call 999 (or "
-            + "your local emergency number). Today's plan is now a rest day.";
 
     // ----------------------------------------------------------------- guards
 
@@ -1190,8 +1197,7 @@ public final class CoachLogic {
             }
             if (si.notes != null && !si.notes.isEmpty()) {
                 // Symptoms are for a doctor: the model never sees them, the phone rests the day.
-                o.put("notes", redFlag(si.notes) ? "(withheld: mentions a symptom)"
-                        : trim(si.notes, 200));
+                o.put("notes", notesForModel(si.notes, 200));
             }
             if (si.planTitle != null && !si.planTitle.isEmpty()) {
                 o.put("plannedAs", si.planTitle);
@@ -2419,7 +2425,15 @@ public final class CoachLogic {
                                    String message) {
         Object nowMax = Json.obj(brief.get("athlete")).get("hrMax");
         List<Object> h = new ArrayList<>();
+        boolean withheld = false;
         for (String[] turn : history) {
+            // A symptom or crisis message was answered on the phone: neither it nor that
+            // answer goes along with a later question.
+            boolean theirs = "you".equals(turn[0]);
+            withheld = theirs ? redFlag(turn[1]) : withheld;
+            if (withheld) {
+                continue;
+            }
             Map<String, Object> t = Json.map("from", turn[0], "text", turn[1]);
             // Turns carry the date they were written and the hrMax their numbers came from.
             if (turn.length > 2 && !turn[2].isEmpty()) {
@@ -2470,8 +2484,7 @@ public final class CoachLogic {
             session.put("felt", FEELINGS[s.feeling]);
         }
         if (s.notes != null && !s.notes.isEmpty()) {
-            session.put("notes", redFlag(s.notes) ? "(withheld: mentions a symptom)"
-                    : trim(s.notes, 400));
+            session.put("notes", notesForModel(s.notes, 400));
         }
         addBreaks(session, s);
         if (!s.stepResults.isEmpty()) {

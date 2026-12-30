@@ -10,6 +10,7 @@ import android.view.KeyEvent;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.inputmethod.EditorInfo;
+import android.view.inputmethod.InputMethodManager;
 import android.widget.Button;
 import android.widget.EditText;
 import android.widget.HorizontalScrollView;
@@ -233,6 +234,8 @@ public class CoachActivity extends Activity {
         }
 
         section("Conversation");
+        String today = CoachLogic.dateOf(System.currentTimeMillis(),
+                java.time.ZoneId.systemDefault());
         List<String[]> chat = coach.chat();
         if (chat.isEmpty()) {
             content.addView(gap(Ui.text(this, "Ask anything, or tap a suggestion below: "
@@ -240,11 +243,20 @@ public class CoachActivity extends Activity {
                     Ui.TEXT2), 6));
         }
         String lastQuestion = "";
-        for (String[] turn : chat) {
+        View call = null;
+        for (int i = 0; i < chat.size(); i++) {
+            String[] turn = chat.get(i);
             boolean mine = "you".equals(turn[0]);
             content.addView(bubble(turn[1], mine));
             if (mine) {
                 lastQuestion = turn[1];
+                // The call button stays above the warning until the conversation moves on.
+                Emergency.Flag flag = i >= chat.size() - 2 && today.equals(turn[2])
+                        ? EmergencyUi.flag(turn[1]) : null;
+                if (flag != null) {
+                    call = EmergencyUi.buttons(this, flag);
+                    content.addView(call);
+                }
             } else {
                 content.addView(ReportUi.link(this, "chat", lastQuestion, turn[1]));
             }
@@ -260,7 +272,17 @@ public class CoachActivity extends Activity {
         }
         send.setEnabled(!busy);
         renderChips();
-        scroll.post(() -> scroll.fullScroll(View.FOCUS_DOWN));
+        View callButton = call;
+        if (callButton == null) {
+            scroll.post(() -> scroll.fullScroll(View.FOCUS_DOWN));
+        } else {
+            // the keyboard would cover it, and the bottom of the chat may be past it
+            getSystemService(InputMethodManager.class)
+                    .hideSoftInputFromWindow(input.getWindowToken(), 0);
+            input.clearFocus();
+            scroll.post(() -> scroll.scrollTo(0,
+                    Math.max(0, callButton.getTop() - Ui.dp(this, 72))));
+        }
     }
 
     /** Suggestions that fit today: before a run, after it, a rest day, a hard week. */

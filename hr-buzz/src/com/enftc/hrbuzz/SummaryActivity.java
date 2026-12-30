@@ -104,18 +104,18 @@ public class SummaryActivity extends Activity {
         if (summary != null && notes != null) {
             String text = notes.getText().toString().trim();
             if (!text.equals(summary.notes)) {
-                boolean newFlag = CoachLogic.redFlag(text) && !CoachLogic.redFlag(summary.notes);
+                Emergency.Flag flag = EmergencyUi.flag(text);
+                boolean newFlag = flag != null && flag.kind != Emergency.CRISIS
+                        && !CoachLogic.redFlag(summary.notes);
                 summary.notes = text;
                 saveSummary();
                 Coach coach = Coach.get(this);
                 if (newFlag && coach.isEnabled()) {
                     // Same rule as the coach chat: a symptom ends today's training.
                     coach.replacePlan(CoachLogic.restPlan("",
-                            "Rest after a symptom in your session notes. "
-                                    + CoachLogic.RED_FLAG_REPLY));
-                    Toast.makeText(this, "Today is now a rest day. Chest pain, fainting, "
-                            + "dizziness or an irregular heartbeat need a doctor, not a coach.",
-                            Toast.LENGTH_LONG).show();
+                            Emergency.warning(flag, EmergencyUi.country(this)) + " "
+                                    + Emergency.restDay(flag)));
+                    Toast.makeText(this, Emergency.restDay(flag), Toast.LENGTH_LONG).show();
                 }
             }
         }
@@ -286,6 +286,11 @@ public class SummaryActivity extends Activity {
                 | InputType.TYPE_TEXT_FLAG_CAP_SENTENCES);
         notes.setMinLines(2);
         root.addView(notes);
+        LinearLayout warning = new LinearLayout(this);
+        root.addView(warning);
+        // An old note is history; a recent or changed one gets the warning and the call button.
+        EmergencyUi.watch(this, warning, false,
+                System.currentTimeMillis() - s.id <= CoachLogic.RED_FLAG_NOTE_MS, notes);
 
         // ---- actions
         section(root, "Export");

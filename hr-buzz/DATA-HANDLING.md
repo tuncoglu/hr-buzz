@@ -42,8 +42,12 @@ encrypted by the app except the API key (Android encrypts phone storage as a who
 - HTTPS only: `res/xml/network_security.xml` forbids cleartext and trusts system certificates.
 - What it sends is built in `CoachLogic.java` (look for the `put("...")` calls). It has no
   coordinates and no RR data. Notes that mention a symptom are withheld, and messages about chest
-  pain, fainting or similar are answered on the phone and never sent (`redFlag` in `CoachLogic.java`;
-  a word list in English, French, German, Spanish and Italian).
+  pain, fainting or similar are answered on the phone and never sent, also not in the history that goes with a
+  later question (`redFlag` and `askPrompt` in `CoachLogic.java`, `Emergency.java`; a word list in
+  English, French, German, Spanish and Italian). What you type in the coach set-up is sent, and the
+  screen says so if it mentions a symptom.
+- The emergency button reads the country of the mobile network on the phone to pick the number
+  (`EmergencyUi.country`). It is not stored or sent.
 - The exact last request is shown in the app: Coach settings → **See the last message sent**.
 - Those services handle what you send under their own terms. HR Buzz cannot control that, and the
   privacy policy says so.

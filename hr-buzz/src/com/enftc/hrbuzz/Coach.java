@@ -779,11 +779,15 @@ public class Coach {
      * notes mentioning a red-flag symptom; null otherwise.
      */
     private CoachLogic.Plan symptomRest() {
-        if (!CoachLogic.recentRedFlag(sessions(), System.currentTimeMillis())) {
+        Emergency.Flag f = CoachLogic.recentRedFlag(sessions(), System.currentTimeMillis(),
+                EmergencyUi.phoneLang());
+        if (f == null) {
             return null;
         }
-        CoachLogic.Plan p = CoachLogic.restPlan(today(), "Your recent session notes mention a "
-                + "symptom. " + CoachLogic.RED_FLAG_REPLY);
+        CoachLogic.Plan p = CoachLogic.restPlan(today(), ("en".equals(f.lang)
+                ? "Your recent session notes mention a symptom. " : "")
+                + Emergency.warning(f, EmergencyUi.country(appContext)) + " "
+                + Emergency.restDay(f));
         savePlan(p, "rest after a symptom in their session notes");
         return p;
     }
@@ -792,11 +796,15 @@ public class Coach {
 
     public void ask(String text, Callback<CoachLogic.Ask> cb) {
         addChat("you", text);
-        if (CoachLogic.redFlag(text)) {
+        Emergency.Flag flag = EmergencyUi.flag(text);
+        if (flag != null) {
             CoachLogic.Ask a = new CoachLogic.Ask();
-            a.reply = CoachLogic.RED_FLAG_REPLY;
-            a.plan = CoachLogic.restPlan(today(), "Rest after reporting a symptom.");
-            replacePlan(a.plan, "reported a symptom in the chat");
+            a.reply = (Emergency.warning(flag, EmergencyUi.country(appContext)) + " "
+                    + Emergency.restDay(flag)).trim();
+            if (flag.kind != Emergency.CRISIS) {
+                a.plan = CoachLogic.restPlan(today(), "Rest after reporting a symptom.");
+                replacePlan(a.plan, "reported a symptom in the chat");
+            }
             addChat("coach", a.reply);
             main.post(() -> cb.done(a, null));
             return;

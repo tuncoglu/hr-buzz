@@ -230,6 +230,9 @@ public class CoachSetupActivity extends Activity {
         targetInput = input(root, "A target, if you have one: e.g. 10K under 55 min, "
                 + "resting HR under 55", prefs.getString("coachGoalTarget", ""));
         byInput = input(root, "By when: e.g. March 2027", prefs.getString("coachGoalBy", ""));
+        LinearLayout goalWarning = new LinearLayout(this);
+        root.addView(goalWarning);
+        EmergencyUi.watch(this, goalWarning, true, true, goalOther, targetInput);
 
         section(root, "2 \u00b7 Days a week");
         String[] dayLabels = new String[DAYS.length];
@@ -261,6 +264,9 @@ public class CoachSetupActivity extends Activity {
             aroundOther.setText(around);
         }
         root.addView(aroundOther);
+        LinearLayout aroundWarning = new LinearLayout(this);
+        root.addView(aroundWarning);
+        EmergencyUi.watch(this, aroundWarning, true, true, aroundOther);
 
         section(root, "Plan ready each morning at");
         String[] mornLabels = new String[MORNING.length];

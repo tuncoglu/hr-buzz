@@ -721,8 +721,8 @@ public final class CoachTest {
         CoachLogic.SessionInfo old = new CoachLogic.SessionInfo();
         old.start = now - 5L * 24 * 3600 * 1000;
         old.notes = "chest felt tight on the hill";
-        ok("recent symptom note", CoachLogic.recentRedFlag(java.util.Arrays.asList(recent), now));
-        ok("old symptom note", !CoachLogic.recentRedFlag(java.util.Arrays.asList(old), now));
+        ok("recent symptom note", CoachLogic.recentRedFlag(java.util.Arrays.asList(recent), now, "en") != null);
+        ok("old symptom note", CoachLogic.recentRedFlag(java.util.Arrays.asList(old), now, "en") == null);
     }
 
     private static void movement() throws Exception {
