@@ -88,7 +88,7 @@ public final class Import {
             InputSource src = new InputSource(in);
             f.newSAXParser().parse(src, h);
         } catch (SAXException | ParserConfigurationException | IOException e) {
-            throw new ImportException("Not a readable TCX file");
+            throw new ImportException(T.s("Not a readable TCX file"));
         }
         Result r = h.result;
         // Drop trailing pause markers and empty runs of markers.
@@ -114,7 +114,7 @@ public final class Import {
             }
         }
         if (samples < 10) {
-            throw new ImportException("No track in this file");
+            throw new ImportException(T.s("No track in this file"));
         }
         r.start = firstTime(clean);
         return r;
@@ -186,7 +186,8 @@ public final class Import {
                     case "Value":
                         if ("HeartRateBpm".equals(parent)) {
                             double v = num(value);
-                            point.bpm = Double.isNaN(v) || v <= 0 || v > 250 ? -1 : (int) Math.round(v);
+                            point.bpm = Double.isNaN(v) || v <= 0 || v > 250 ? -1
+                                    : (int) Math.round(v);
                         }
                         break;
                     case "Trackpoint":

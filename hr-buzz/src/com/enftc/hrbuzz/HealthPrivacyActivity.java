@@ -18,17 +18,18 @@ public class HealthPrivacyActivity extends Activity {
         int pad = Ui.dp(this, 20);
         root.setPadding(pad, Ui.dp(this, 12), pad, Ui.dp(this, 28));
         scroll.addView(root);
-        root.addView(Ui.bold(Ui.text(this, "Health Connect in HR Buzz", 26, Ui.TEXT)));
-        root.addView(para("HR Buzz reads your steps and workouts from the last 7 days to count "
-                + "your move minutes: the minutes of the day you spent walking briskly or "
-                + "working out. Nothing is written to Health Connect."));
-        root.addView(para("The count is kept on the phone. If you use the coach, the daily "
-                + "totals (minutes only, never the steps, times or workouts themselves) are "
-                + "sent to the AI service you chose for the coach with the rest of your "
-                + "training summary, so the coach "
-                + "knows how active you are between sessions."));
-        root.addView(para("Turn it off in HR Buzz's Settings, or remove the permissions in "
-                + "Health Connect, and HR Buzz stops reading and forgets the last count."));
+        root.addView(Ui.bold(Ui.text(this, T.s("Health Connect in HR Buzz"), 26, Ui.TEXT)));
+        root.addView(para(T.s("HR Buzz reads your steps and workouts from the last 7 days to "
+                        + "count your move minutes: the minutes of the day you spent walking "
+                        + "briskly or working out. Nothing is written to Health Connect.")));
+        root.addView(para(T.s("The count is kept on the phone. If you use the coach, the daily "
+                        + "totals (minutes only, never the steps, times or workouts "
+                        + "themselves) are sent to the AI service you chose for the coach "
+                        + "with the rest of your training summary, so the coach knows how "
+                        + "active you are between sessions.")));
+        root.addView(para(T.s("Turn it off in HR Buzz's Settings, or remove the permissions in "
+                        + "Health Connect, and HR Buzz stops reading and forgets the last "
+                        + "count.")));
         setContentView(scroll);
     }
 

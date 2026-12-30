@@ -67,9 +67,9 @@ public class CoachJob extends JobService {
 
     static void channel(Context c) {
         NotificationManager nm = c.getSystemService(NotificationManager.class);
-        NotificationChannel ch = new NotificationChannel(CHANNEL_ID, "Coach",
+        NotificationChannel ch = new NotificationChannel(CHANNEL_ID, T.s("Coach"),
                 NotificationManager.IMPORTANCE_DEFAULT);
-        ch.setDescription("Today's plan each morning");
+        ch.setDescription(T.s("Today's plan each morning"));
         nm.createNotificationChannel(ch);
     }
 
@@ -80,7 +80,8 @@ public class CoachJob extends JobService {
                 PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT);
         Notification.Builder b = new Notification.Builder(c, CHANNEL_ID)
                 .setSmallIcon(R.drawable.ic_stat_heart)
-                .setContentTitle(p.rest ? "Rest day" : p.title + " \u00b7 " + p.totalMinutes() + " min")
+                .setContentTitle(p.rest ? T.s("Rest day") : T.f("%s \u00b7 %s min", p.title,
+                p.totalMinutes()))
                 .setContentText(p.message)
                 .setStyle(new Notification.BigTextStyle().bigText(p.message))
                 .setContentIntent(open)
@@ -93,14 +94,15 @@ public class CoachJob extends JobService {
             PendingIntent test = PendingIntent.getActivity(c, 12,
                     new Intent(c, FitnessTestActivity.class),
                     PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT);
-            b.addAction(new Notification.Action.Builder(null, "Resting test first", test).build());
+            b.addAction(new Notification.Action.Builder(null, T.s("Resting test first"),
+                    test).build());
         }
         if (!p.rest) {
             PendingIntent start = PendingIntent.getActivity(c, 11,
                     new Intent(c, MainActivity.class).putExtra(MainActivity.EXTRA_START_PLAN, true)
                             .addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP | Intent.FLAG_ACTIVITY_SINGLE_TOP),
                     PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT);
-            b.addAction(new Notification.Action.Builder(null, "Start", start).build());
+            b.addAction(new Notification.Action.Builder(null, T.s("Start"), start).build());
         }
         c.getSystemService(NotificationManager.class).notify(NOTIFICATION_ID, b.build());
     }
@@ -114,8 +116,8 @@ public class CoachJob extends JobService {
         c.getSystemService(NotificationManager.class).notify(NOTIFICATION_ID,
                 new Notification.Builder(c, CHANNEL_ID)
                         .setSmallIcon(R.drawable.ic_stat_heart)
-                        .setContentTitle("Ready to plan today")
-                        .setContentText("Open HR Buzz and the coach on this phone will make it.")
+                        .setContentTitle(T.s("Ready to plan today"))
+                        .setContentText(T.s("Open HR Buzz and the coach on this phone will make it."))
                         .setContentIntent(open)
                         .setAutoCancel(true)
                         .setCategory(Notification.CATEGORY_REMINDER)
@@ -130,8 +132,8 @@ public class CoachJob extends JobService {
         c.getSystemService(NotificationManager.class).notify(NOTIFICATION_ID,
                 new Notification.Builder(c, CHANNEL_ID)
                         .setSmallIcon(R.drawable.ic_stat_heart)
-                        .setContentTitle("Couldn't plan today")
-                        .setContentText(error + ". Open HR Buzz to try again.")
+                        .setContentTitle(T.s("Couldn't plan today"))
+                        .setContentText(T.f("%s. Open HR Buzz to try again.", error))
                         .setContentIntent(open)
                         .setAutoCancel(true)
                         .build());

@@ -151,7 +151,7 @@ final class FitnessTestSession implements HrManager.Listener {
         hr.testAlarm();
 
         if (bpms.size() < 60) {
-            resultText = "Not enough heart rate data — check the sensor and try again.";
+            resultText = T.s("Not enough heart rate data \u2014 check the sensor and try again.");
             resultNote = "";
             redraw();
             return;
@@ -169,20 +169,18 @@ final class FitnessTestSession implements HrManager.Listener {
         double vo2 = Training.vo2maxEstimate(hrMax, rest);
 
         boolean hrvOk = clean.size() >= 60;
-        resultNote = "This test, from " + clean.size() + " clean beats.";
+        resultNote = T.f("This test, from %s clean beats.", clean.size());
         StringBuilder sb = new StringBuilder();
         if (!hrvOk && rrs.isEmpty()) {
             // Many watches and some armbands send the heart rate but no beat-to-beat intervals.
-            sb.append("No HRV: this sensor sends no beat-to-beat intervals. Chest straps do; "
-                    + "most watches do not. Resting heart rate and VO2max below are still "
-                    + "worked out.\n\n");
+            sb.append(T.s("No HRV: this sensor sends no beat-to-beat intervals. Chest straps "
+                        + "do; most watches do not. Resting heart rate and VO2max below are "
+                        + "still worked out.\n\n"));
         } else if (!hrvOk) {
-            sb.append("No HRV this time: the sensor sent too few clean beat-to-beat intervals "
-                    + "(").append(clean.size()).append(" of 60 needed). Wet the electrodes "
-                    + "and stay still.\n\n");
+            sb.append(T.s("No HRV this time: the sensor sent too few clean beat-to-beat "
+                        + "intervals (")).append(clean.size()).append(T.s(" of 60 needed). Wet the electrodes and stay still.\n\n"));
         }
-        sb.append("VO2max here is 15.3 × HRmax (").append(hrMax).append(") ÷ "
-                + "resting HR, so it is only as good as your max heart rate.");
+        sb.append(T.s("VO2max here is 15.3 \u00d7 HRmax (")).append(hrMax).append(T.s(") \u00f7 resting HR, so it is only as good as your max heart rate."));
 
         SharedPreferences prefs = Prefs.of(app);
         try {
@@ -202,12 +200,12 @@ final class FitnessTestSession implements HrManager.Listener {
         } catch (JSONException ignored) {
         }
         if (Prefs.restHrAuto(app)) {
-            sb.append("\n\nYour profile's resting heart rate is now ")
+            sb.append(T.s("\n\nYour profile's resting heart rate is now "))
                     .append(Prefs.restHrFromTests(app))
-                    .append(" (the middle of your last three tests).");
+                    .append(T.s(" (the middle of your last three tests)."));
         } else {
-            sb.append("\n\nYour profile keeps the resting heart rate you entered; switch it to "
-                    + "\"From fitness tests\" in Settings to follow these results.");
+            sb.append(T.s("\n\nYour profile keeps the resting heart rate you entered; switch it "
+                        + "to \"From fitness tests\" in Settings to follow these results."));
         }
         Coach coach = Coach.get(app);
         if (coach.isEnabled()) {
@@ -216,7 +214,7 @@ final class FitnessTestSession implements HrManager.Listener {
             coach.applyReadiness();
             CoachLogic.Plan after = coach.todayPlan();
             if (after != null && after.adjusted.size() > adjusted) {
-                sb.append("\n\nToday's plan is now easier: ")
+                sb.append(T.s("\n\nToday's plan is now easier: "))
                         .append(after.adjusted.get(after.adjusted.size() - 1)).append('.');
             }
         }

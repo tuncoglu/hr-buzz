@@ -72,6 +72,10 @@ public class TrainingActivity extends Activity implements Recorder.Listener, HrM
         root.setOrientation(LinearLayout.VERTICAL);
         int pad = Ui.dp(this, 16);
         root.setPadding(pad, Ui.dp(this, 8), pad, pad);
+        // With a step card, a short screen has no room for the full-size numbers: the pause and
+        // finish buttons at the bottom would be cut off.
+        int room = recorder.getPlan() == null ? 1000
+                : getResources().getConfiguration().screenHeightDp;
 
         LinearLayout top = new LinearLayout(this);
         top.setGravity(Gravity.CENTER_VERTICAL);
@@ -96,7 +100,7 @@ public class TrainingActivity extends Activity implements Recorder.Listener, HrM
         hrCardBg.setColor(0xFF1C1C1F);
         hrCard.setBackground(hrCardBg);
         hrCard.setPadding(pad, Ui.dp(this, 6), pad, Ui.dp(this, 12));
-        bpmView = Ui.bold(Ui.text(this, "--", 124, Ui.TEXT));
+        bpmView = Ui.bold(Ui.text(this, "--", room < 800 ? 72 : room < 880 ? 88 : 124, Ui.TEXT));
         bpmView.setIncludeFontPadding(false);
         bpmView.setGravity(Gravity.CENTER);
         hrCard.addView(bpmView);
@@ -117,10 +121,11 @@ public class TrainingActivity extends Activity implements Recorder.Listener, HrM
         LinearLayout grid = new LinearLayout(this);
         grid.setOrientation(LinearLayout.VERTICAL);
         String[] captions = gps
-                ? new String[]{"Duration", "Distance km", "Pace /km", "Avg pace /km",
-                "Calories kcal", "Avg HR"}
-                : new String[]{"Duration", "Calories kcal", "Avg HR", "Max HR"};
-        tiles = Ui.grid(this, grid, captions, 2, 40);
+                ? new String[]{T.s("Duration"), T.s("Distance km"), T.s("Pace /km"),
+                T.s("Avg pace /km"),
+                T.s("Calories kcal"), T.s("Avg HR")}
+                : new String[]{T.s("Duration"), T.s("Calories kcal"), T.s("Avg HR"), T.s("Max HR")};
+        tiles = Ui.grid(this, grid, captions, 2, room < 800 ? 26 : room < 880 ? 30 : 40);
         LinearLayout.LayoutParams gridLp = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         gridLp.topMargin = Ui.dp(this, 8);
@@ -139,7 +144,7 @@ public class TrainingActivity extends Activity implements Recorder.Listener, HrM
         root.addView(undoButton, ul);
 
         walkButton = new Button(this, null, 0, R.style.SecondaryButton);
-        walkButton.setText("Walk break");
+        walkButton.setText(T.s("Walk break"));
         walkButton.setAllCaps(false);
         walkButton.setOnClickListener(v -> recorder.toggleWalkBreak());
         LinearLayout.LayoutParams wl = new LinearLayout.LayoutParams(
@@ -149,9 +154,9 @@ public class TrainingActivity extends Activity implements Recorder.Listener, HrM
 
         LinearLayout buttons = new LinearLayout(this);
         pauseButton = new Button(this, null, 0, R.style.SecondaryButton);
-        pauseButton.setText("Pause");
+        pauseButton.setText(T.s("Pause"));
         finishButton = new Button(this, null, 0, R.style.PrimaryButton);
-        finishButton.setText("Finish");
+        finishButton.setText(T.s("Finish"));
         LinearLayout.LayoutParams bl = new LinearLayout.LayoutParams(0, Ui.dp(this, 64), 1);
         LinearLayout.LayoutParams br = new LinearLayout.LayoutParams(0, Ui.dp(this, 64), 1);
         br.leftMargin = Ui.dp(this, 12);
@@ -224,26 +229,27 @@ public class TrainingActivity extends Activity implements Recorder.Listener, HrM
         int i = recorder.getStepIndex();
         int n = plan.steps.size();
         if (i >= n) {
-            stepLabel.setText("PLAN DONE \u00b7 " + plan.title.toUpperCase());
+            stepLabel.setText(T.f("PLAN DONE \u00b7 %s", plan.title.toUpperCase()));
             stepLeft.setText("");
             int pct = recorder.targetPct();
-            stepText.setText((pct >= 0 ? pct + "% in target. " : "")
-                    + "Keep going, or hold Finish.");
+            stepText.setText(T.f("%sKeep going, or hold Finish.", pct >= 0 ? T.f("%s%% in target. ",
+                    pct) : ""));
         } else if (i >= 0) {
             CoachLogic.Step st = plan.steps.get(i);
-            stepLabel.setText("STEP " + (i + 1) + " OF " + n + " \u00b7 " + st.name.toUpperCase());
+            stepLabel.setText(T.f("STEP %s OF %s \u00b7 %s", i + 1, n,
+                    st.name.toUpperCase()));
             stepLeft.setText(Training.duration(recorder.stepRemainingMs()));
             int high = hr.getThreshold();
             int low = hr.getLowLimit();
-            StringBuilder t = new StringBuilder(low > 0 ? "Stay between " + low + " and " + high
-                    : "Stay under " + high);
+            StringBuilder t = new StringBuilder(low > 0 ? T.f("Stay between %s and %s", low, high)
+                    : T.f("Stay under %s", high));
             if (i + 1 < n) {
-                t.append(". Next: ").append(plan.steps.get(i + 1).name)
+                t.append(T.s(". Next: ")).append(plan.steps.get(i + 1).name)
                         .append(' ').append(plan.steps.get(i + 1).minutes).append('\u2032');
             }
             int pct = recorder.targetPct();
             if (pct >= 0) {
-                t.append(" \u00b7 ").append(pct).append("% in target");
+                t.append(" \u00b7 ").append(pct).append(T.s("% in target"));
             }
             stepText.setText(t);
         }
@@ -257,10 +263,10 @@ public class TrainingActivity extends Activity implements Recorder.Listener, HrM
 
     private void wireButtons() {
         boolean secure = Prefs.secureButtons(this);
-        hint.setText(secure ? "Hold a button to pause or finish" : "");
+        hint.setText(secure ? T.s("Hold a button to pause or finish") : "");
         if (secure) {
             View.OnClickListener nag = v -> Toast.makeText(this,
-                    "Hold to " + ((Button) v).getText().toString().toLowerCase(),
+                    T.f("Hold to %s", ((Button) v).getText().toString().toLowerCase()),
                     Toast.LENGTH_SHORT).show();
             pauseButton.setOnClickListener(nag);
             finishButton.setOnClickListener(nag);
@@ -275,9 +281,9 @@ public class TrainingActivity extends Activity implements Recorder.Listener, HrM
         } else {
             pauseButton.setOnClickListener(v -> togglePause());
             finishButton.setOnClickListener(v -> new AlertDialog.Builder(this)
-                    .setMessage("Finish and save this session?")
-                    .setPositiveButton("Finish", (d, w) -> finishSession())
-                    .setNegativeButton("Keep going", null)
+                    .setMessage(T.s("Finish and save this session?"))
+                    .setPositiveButton(T.s("Finish"), (d, w) -> finishSession())
+                    .setNegativeButton(T.s("Keep going"), null)
                     .show());
         }
     }
@@ -319,7 +325,7 @@ public class TrainingActivity extends Activity implements Recorder.Listener, HrM
             startActivity(new Intent(this, SummaryActivity.class)
                     .putExtra(SummaryActivity.EXTRA_ID, id));
         } else {
-            Toast.makeText(this, "Too short to save", Toast.LENGTH_SHORT).show();
+            Toast.makeText(this, T.s("Too short to save"), Toast.LENGTH_SHORT).show();
         }
         finish();
     }
@@ -343,25 +349,26 @@ public class TrainingActivity extends Activity implements Recorder.Listener, HrM
         boolean jog = recorder.isJogMarker();       // in a walk the button marks jogging
         int g = recorder.currentGait();
         String seen = Gait.moving(g) && !g2sport(g).equals(s.sport) || g == Gait.JOG
-                ? " \u00b7 " + Gait.NAMES[g] : "";
-        sportView.setText(paused ? s.sport + " \u00b7 paused"
-                : walking ? s.sport + (jog ? " \u00b7 jogging" : " \u00b7 walk break")
-                : s.sport + seen);
+                ? " \u00b7 " + T.s(Gait.NAMES[g]) : "";
+        sportView.setText(paused ? T.f("%s \u00b7 paused", T.s(s.sport))
+                : walking ? T.s(s.sport) + (jog ? T.s(" \u00b7 jogging")
+                : T.s(" \u00b7 walk break"))
+                : T.s(s.sport) + seen);
         String undo = recorder.undoableSport();
         undoButton.setVisibility(undo != null ? View.VISIBLE : View.GONE);
         if (undo != null) {
-            undoButton.setText("Undo: back to " + undo.toLowerCase(java.util.Locale.ROOT));
+            undoButton.setText(T.f("Undo: back to %s", T.s(undo).toLowerCase(T.locale())));
         }
         // Running and walking only, and not while paused: both keep recording.
         walkButton.setVisibility("Running".equals(s.sport) || "Walking".equals(s.sport)
                 ? View.VISIBLE : View.GONE);
         walkButton.setEnabled(!paused);
-        walkButton.setText(jog ? (walking ? "Back to walking" : "Jog")
-                : walking ? "Back to running" : "Walk break");
+        walkButton.setText(jog ? (walking ? T.s("Back to walking") : T.s("Jog"))
+                : walking ? T.s("Back to running") : T.s("Walk break"));
         StringBuilder top = new StringBuilder(recorder.gpsStatus());
         int battery = hr.getBattery();
         if (battery >= 0 && battery <= 20) {
-            top.append(top.length() > 0 ? "  " : "").append("Sensor ").append(battery).append('%');
+            top.append(top.length() > 0 ? "  " : "").append(T.s("Sensor ")).append(T.pct(battery));
         }
         gpsView.setText(top);
 
@@ -373,11 +380,13 @@ public class TrainingActivity extends Activity implements Recorder.Listener, HrM
         int color = bpm > 0 ? Ui.ZONE_COLORS[zone] : 0xFF1C1C1F;
         hrCardBg.setColor(over || under ? 0xFFB3261E : blend(color));
         if (bpm > 0) {
-            zoneView.setText((zone > 0 ? "Zone " + zone + " \u00b7 " + Training.ZONE_NAMES[zone]
-                    : Training.ZONE_NAMES[0]) + " \u00b7 "
-                    + Training.percentOfMax(bpm, s.hrMax) + "%");
+            zoneView.setText((zone > 0 ? T.f("Zone %s \u00b7 %s", zone,
+                    T.s(Training.ZONE_NAMES[zone]))
+                    : T.s(Training.ZONE_NAMES[0])) + " \u00b7 "
+                    + T.pct(Training.percentOfMax(bpm, s.hrMax)));
         } else {
-            zoneView.setText(hr.isConnected() ? "Waiting for heart rate" : "Sensor not connected");
+            zoneView.setText(hr.isConnected() ? T.s("Waiting for heart rate")
+                    : T.s("Sensor not connected"));
         }
         strip.set(bpm, s.hrMax);
         // The range the running step asks for, outlined on the strip.
@@ -391,18 +400,18 @@ public class TrainingActivity extends Activity implements Recorder.Listener, HrM
         }
 
         if (walking && !over) {
-            statusView.setText(jog ? "Jogging \u2014 marked for the coach"
-                    : "Walk break \u2014 still recording, low alert off");
+            statusView.setText(jog ? T.s("Jogging \u2014 marked for the coach")
+                    : T.s("Walk break \u2014 still recording, low alert off"));
         } else if (over) {
-            statusView.setText("Over " + hr.getThreshold() + " \u2014 ease off");
+            statusView.setText(T.f("Over %s \u2014 ease off", hr.getThreshold()));
         } else if (under) {
-            statusView.setText("Under " + hr.getLowLimit() + " \u2014 pick it up");
+            statusView.setText(T.f("Under %s \u2014 pick it up", hr.getLowLimit()));
         } else if (!hr.isConnected()) {
             statusView.setText(hr.getState());
         } else if (!hr.hasContact()) {
-            statusView.setText("No skin contact \u2014 check the sensor");
+            statusView.setText(T.s("No skin contact \u2014 check the sensor"));
         } else if (recorder.getPlan() != null) {
-            statusView.setText("Coached: " + recorder.getPlan().title);
+            statusView.setText(T.f("Coached: %s", recorder.getPlan().title));
         } else {
             statusView.setText(alarmSummary());
         }
@@ -419,7 +428,7 @@ public class TrainingActivity extends Activity implements Recorder.Listener, HrM
             tiles[2].set(st.avgHr() > 0 ? String.valueOf(st.avgHr()) : "--");
             tiles[3].set(st.maxHr > 0 ? String.valueOf(st.maxHr) : "--");
         }
-        pauseButton.setText(paused ? "Resume" : "Pause");
+        pauseButton.setText(paused ? T.s("Resume") : T.s("Pause"));
         updateStep();
     }
 
@@ -427,10 +436,10 @@ public class TrainingActivity extends Activity implements Recorder.Listener, HrM
         StringBuilder sb = new StringBuilder();
         if (hr.alertsOn()) {
             int low = hr.getLowLimit();
-            sb.append(low > 0 ? "Alerts " + low + "\u2013" + hr.getThreshold()
-                    : "Alert above " + hr.getThreshold());
+            sb.append(low > 0 ? T.f("Alerts %s\u2013%s", low, hr.getThreshold())
+                    : T.f("Alert above %s", hr.getThreshold()));
         } else {
-            sb.append("Alerts off");
+            sb.append(T.s("Alerts off"));
         }
         return sb.toString();
     }

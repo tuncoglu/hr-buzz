@@ -70,7 +70,7 @@ public class SummaryActivity extends Activity {
         long id = getIntent().getLongExtra(EXTRA_ID, -1);
         summary = SessionStore.load(this, id);
         if (summary == null) {
-            Toast.makeText(this, "Session not found", Toast.LENGTH_SHORT).show();
+            Toast.makeText(this, T.s("Session not found"), Toast.LENGTH_SHORT).show();
             finish();
             return;
         }
@@ -104,7 +104,7 @@ public class SummaryActivity extends Activity {
         if (summary != null && notes != null) {
             String text = notes.getText().toString().trim();
             if (!text.equals(summary.notes)) {
-                Emergency.Flag flag = EmergencyUi.flag(text);
+                Emergency.Flag flag = EmergencyPlace.flag(text);
                 boolean newFlag = flag != null && flag.kind != Emergency.CRISIS
                         && !CoachLogic.redFlag(summary.notes);
                 summary.notes = text;
@@ -113,7 +113,7 @@ public class SummaryActivity extends Activity {
                 if (newFlag && coach.isEnabled()) {
                     // Same rule as the coach chat: a symptom ends today's training.
                     coach.replacePlan(CoachLogic.restPlan("",
-                            Emergency.warning(flag, EmergencyUi.country(this)) + " "
+                            Emergency.warning(flag, EmergencyPlace.country(this)) + " "
                                     + Emergency.restDay(flag)));
                     Toast.makeText(this, Emergency.restDay(flag), Toast.LENGTH_LONG).show();
                 }
@@ -130,15 +130,16 @@ public class SummaryActivity extends Activity {
         scroll.addView(root);
 
         SessionStore.Summary s = summary;
-        root.addView(Ui.bold(Ui.text(this, s.sport, 26, Ui.TEXT)));
-        SimpleDateFormat when = new SimpleDateFormat("EEEE d MMMM yyyy, HH:mm", Locale.getDefault());
+        root.addView(Ui.bold(Ui.text(this, T.s(s.sport), 26, Ui.TEXT)));
+        SimpleDateFormat when = new SimpleDateFormat("EEEE d MMMM yyyy, HH:mm",
+                Locale.getDefault());
         root.addView(Ui.text(this, when.format(new Date(s.id)), 14, Ui.TEXT2));
         if (s.imported) {
-            root.addView(Ui.text(this, "Imported from a TCX file", 14, Ui.TEXT2));
+            root.addView(Ui.text(this, T.s("Imported from a TCX file"), 14, Ui.TEXT2));
         }
         if (!s.planTitle.isEmpty()) {
-            root.addView(Ui.text(this, "Coached: " + s.planTitle
-                    + (s.targetPct >= 0 ? " \u00b7 " + s.targetPct + "% in target" : ""), 14,
+            root.addView(Ui.text(this, T.f("Coached: %s%s", s.planTitle, s.targetPct >= 0
+                    ? T.f(" \u00b7 %s%% in target", s.targetPct) : ""), 14,
                     0xFF4F8EF7));
         }
 
@@ -152,10 +153,11 @@ public class SummaryActivity extends Activity {
         LinearLayout card = card(root);
         boolean distance = s.gps && s.distanceM > 0;
         String[] captions = distance
-                ? new String[]{"Duration", "Distance km", "Avg pace /km", "Best pace /km",
-                "Avg HR", "Max HR", "Calories kcal", "Training load"}
-                : new String[]{"Duration", "Calories kcal", "Avg HR", "Max HR",
-                "Training load", "% of HRmax avg"};
+                ? new String[]{T.s("Duration"), T.s("Distance km"), T.s("Avg pace /km"),
+                T.s("Best pace /km"),
+                T.s("Avg HR"), T.s("Max HR"), T.s("Calories kcal"), T.s("Training load")}
+                : new String[]{T.s("Duration"), T.s("Calories kcal"), T.s("Avg HR"), T.s("Max HR"),
+                T.s("Training load"), T.s("% of HRmax avg")};
         Ui.Tile[] t = Ui.grid(this, card, captions, 2, 30);
         String avgHr = s.avgHr > 0 ? String.valueOf(s.avgHr) : "--";
         String maxHr = s.maxHr > 0 ? String.valueOf(s.maxHr) : "--";
@@ -174,7 +176,7 @@ public class SummaryActivity extends Activity {
             t[2].set(avgHr);
             t[3].set(maxHr);
             t[4].set(load);
-            t[5].set(s.avgHr > 0 ? Training.percentOfMax(s.avgHr, s.hrMax) + "%" : "--");
+            t[5].set(s.avgHr > 0 ? T.pct(Training.percentOfMax(s.avgHr, s.hrMax)) : "--");
         }
 
         String byGait = Gait.partsByGait(s.parts);
@@ -187,11 +189,10 @@ public class SummaryActivity extends Activity {
                 breaks += part[0] == 1 ? 1 : 0;
             }
             boolean jogs = !"Running".equals(s.sport);     // in a walk the button marks jogging
-            String what = jogs ? " jogging stretch" + (breaks == 1 ? "" : "es")
-                    : " walk break" + (breaks == 1 ? "" : "s");
-            card.addView(Ui.text(this, breaks + what + " \u00b7 "
-                    + Training.duration(walked[0]) + " \u00b7 "
-                    + Training.km(walked[1]) + " km, included above", 14, Ui.TEXT2));
+            String what = jogs ? (breaks == 1 ? T.s(" jogging stretch") : T.s(" jogging stretches"))
+                    : breaks == 1 ? T.s(" walk break") : T.s(" walk breaks");
+            card.addView(Ui.text(this, T.f("%s \u00b7 %s \u00b7 %s km, included above", breaks
+                    + what, Training.duration(walked[0]), Training.km(walked[1])), 14, Ui.TEXT2));
         }
 
         String rides = byGait == null ? rideLine(s.parts) : null;
@@ -222,50 +223,50 @@ public class SummaryActivity extends Activity {
         effort.addView(Ui.bold(Ui.text(this, Training.effort(s.zoneMs), 19, Ui.TEXT)));
         int vsUsual = CoachLogic.loadVsUsual(s.trimp, s.id, Coach.get(this).sessions(),
                 System.currentTimeMillis());
-        effort.addView(Ui.text(this, "Load " + Math.round(s.trimp) + " \u00b7 "
-                + (vsUsual >= 0 ? vsUsual + "% of your usual session"
+        effort.addView(Ui.text(this, T.f("Load %s \u00b7 %s", Math.round(s.trimp), vsUsual >= 0
+                ? T.f("%s%% of your usual session", vsUsual)
                 : Training.loadLabel(s.trimp)), 14, Ui.TEXT2));
-        effort.addView(padTop(Ui.text(this, "Load adds up the minutes in each zone times the "
-                + "zone number.", 12, Ui.TEXT3)));
+        effort.addView(padTop(Ui.text(this,
+                T.s("Load adds up the minutes in each zone times the zone number."), 12, Ui.TEXT3)));
 
         // ---- zones
-        section(root, "Heart rate zones (HRmax " + s.hrMax + ")");
+        section(root, T.f("Heart rate zones (HRmax %s)", s.hrMax));
         ZoneBarsView zones = new ZoneBarsView(this);
         zones.setData(s.zoneMs, s.hrMax);
         card(root).addView(zones);
 
         // ---- charts
         if (s.avgHr > 0) {
-            section(root, "Heart rate");
+            section(root, T.s("Heart rate"));
             LineChartView hrChart = new LineChartView(this);
             fillHrChart(hrChart, samples);
             card(root).addView(hrChart);
         }
         if (distance) {
-            section(root, "Pace");
+            section(root, T.s("Pace"));
             LineChartView paceChart = new LineChartView(this);
             fillPaceChart(paceChart, samples);
             card(root).addView(paceChart);
 
             RouteView route = new RouteView(this);
             if (route.setData(samples, s.hrMax)) {
-                section(root, "Route (coloured by zone)");
+                section(root, T.s("Route (coloured by zone)"));
                 card(root).addView(route);
             }
         }
 
         // ---- splits
         if (!s.splits.isEmpty()) {
-            section(root, "Splits");
+            section(root, T.s("Splits"));
             LinearLayout splits = card(root);
             for (int i = 0; i < s.splits.size(); i++) {
                 int[] sp = s.splits.get(i);
                 LinearLayout row = new LinearLayout(this);
                 row.setPadding(0, Ui.dp(this, 4), 0, Ui.dp(this, 4));
-                row.addView(Ui.text(this, "km " + (i + 1), 15, Ui.TEXT2),
+                row.addView(Ui.text(this, T.f("km %s", i + 1), 15, Ui.TEXT2),
                         new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1));
-                row.addView(Ui.bold(Ui.text(this, Training.pace(1000.0 / Math.max(1, sp[0]))
-                        + " /km", 15, Ui.TEXT)), new LinearLayout.LayoutParams(0,
+                row.addView(Ui.bold(Ui.text(this, T.f("%s /km", Training.pace(1000.0 / Math.max(1,
+                        sp[0]))), 15, Ui.TEXT)), new LinearLayout.LayoutParams(0,
                         ViewGroup.LayoutParams.WRAP_CONTENT, 1));
                 TextView hrText = Ui.text(this, sp[1] > 0 ? "\u2665 " + sp[1] : "", 15,
                         sp[1] > 0 ? Ui.ZONE_COLORS[Training.zone(sp[1], s.hrMax)] : Ui.TEXT2);
@@ -277,9 +278,9 @@ public class SummaryActivity extends Activity {
         }
 
         // ---- notes
-        section(root, "Notes");
+        section(root, T.s("Notes"));
         notes = new EditText(this);
-        notes.setHint("Training notes");
+        notes.setHint(T.s("Training notes"));
         notes.setText(s.notes);
         notes.setTextColor(Ui.TEXT);
         notes.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_MULTI_LINE
@@ -293,27 +294,28 @@ public class SummaryActivity extends Activity {
                 System.currentTimeMillis() - s.id <= CoachLogic.RED_FLAG_NOTE_MS, notes);
 
         // ---- actions
-        section(root, "Export");
-        root.addView(Ui.text(this, "TCX keeps heart rate, distance and route: import it into "
-                + "Strava, Garmin Connect, TrainingPeaks, Runalyze\u2026 GPX is the route with "
-                + "heart rate, for maps.", 13, Ui.TEXT3));
-        Button tcx = button(root, "Share TCX", false);
+        section(root, T.s("Export"));
+        root.addView(Ui.text(this,
+                T.s("TCX keeps heart rate, distance and route: import it into Strava, "
+                        + "Garmin Connect, TrainingPeaks, Runalyze\u2026 GPX is the route with "
+                        + "heart rate, for maps."), 13, Ui.TEXT3));
+        Button tcx = button(root, T.s("Share TCX"), false);
         tcx.setOnClickListener(v -> share("tcx"));
         if (distance) {
-            Button gpx = button(root, "Share GPX", false);
+            Button gpx = button(root, T.s("Share GPX"), false);
             gpx.setOnClickListener(v -> share("gpx"));
         }
-        Button delete = button(root, "Delete session", false);
+        Button delete = button(root, T.s("Delete session"), false);
         delete.setTextColor(0xFFFF453A);
         delete.setOnClickListener(v -> new AlertDialog.Builder(this)
-                .setMessage("Delete this session? This cannot be undone.")
-                .setPositiveButton("Delete", (d, w) -> {
+                .setMessage(T.s("Delete this session? This cannot be undone."))
+                .setPositiveButton(T.s("Delete"), (d, w) -> {
                     SessionStore.delete(this, summary.id);
                     Coach.get(this).sessionDeleted(summary);
                     summary = null;
                     finish();
                 })
-                .setNegativeButton("Cancel", null)
+                .setNegativeButton(T.s("Cancel"), null)
                 .show());
 
         setContentView(scroll);
@@ -338,8 +340,8 @@ public class SummaryActivity extends Activity {
                 m += p[4];
             }
         }
-        return n == 0 ? null : n + (n == 1 ? " ride" : " rides") + " \u00b7 "
-                + Training.duration(ms) + " \u00b7 " + Training.km(m) + " km, included above";
+        return n == 0 ? null : T.f("%s%s \u00b7 %s \u00b7 %s km, included above", n, n == 1
+                ? T.s(" ride") : T.s(" rides"), Training.duration(ms), Training.km(m));
     }
 
     static String gaitLine(long[] gaitMs) {
@@ -355,10 +357,10 @@ public class SummaryActivity extends Activity {
         shown.sort((a, b) -> Long.compare(gaitMs[b], gaitMs[a]));
         StringBuilder sb = new StringBuilder();
         for (int g : shown) {
-            String name = Gait.NAMES[g];
+            String name = T.s(Gait.NAMES[g]);
             sb.append(sb.length() == 0 ? Character.toUpperCase(name.charAt(0)) + name.substring(1)
                     : " \u00b7 " + name).append(' ').append(Math.round(gaitMs[g] / 60000.0))
-                    .append(" min");
+                    .append(T.s(" min"));
         }
         return sb.toString();
     }
@@ -367,19 +369,19 @@ public class SummaryActivity extends Activity {
         if (summary.stepResults.isEmpty()) {
             return;
         }
-        section(root, "Plan vs actual");
+        section(root, T.s("Plan vs actual"));
         LinearLayout c = card(root);
         boolean first = true;
         for (CoachLogic.StepResult r : summary.stepResults) {
             LinearLayout head = new LinearLayout(this);
             head.setPadding(0, first ? 0 : Ui.dp(this, 16), 0, 0);
             first = false;
-            String zones = r.zoneLow == r.zoneHigh ? "zone " + r.zoneLow
-                    : "zones " + r.zoneLow + "\u2013" + r.zoneHigh;
+            String zones = r.zoneLow == r.zoneHigh ? T.f("zone %s", r.zoneLow)
+                    : T.f("zones %s\u2013%s", r.zoneLow, r.zoneHigh);
             head.addView(Ui.bold(Ui.text(this, r.name, 16, Ui.TEXT)),
                     new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1));
-            head.addView(Ui.text(this, r.ms < 10000 ? "not reached" : Training.duration(r.ms)
-                    + " of " + Training.duration(r.plannedMs), 14,
+            head.addView(Ui.text(this, r.ms < 10000 ? T.s("not reached") : T.f("%s of %s",
+                    Training.duration(r.ms), Training.duration(r.plannedMs)), 14,
                     r.ms < 10000 ? Ui.TEXT3 : Ui.TEXT2));
             c.addView(head);
             if (r.ms < 10000) {
@@ -390,21 +392,22 @@ public class SummaryActivity extends Activity {
                 c.addView(Ui.text(this, did, 13, Ui.TEXT2));
             }
             if (r.inPct() < 0) {
-                c.addView(Ui.text(this, zones + " \u00b7 no heart rate in this step", 13, Ui.TEXT3));
+                c.addView(Ui.text(this, T.f("%s \u00b7 no heart rate in this step", zones), 13,
+                        Ui.TEXT3));
                 continue;
             }
             c.addView(shareBar(r));
             StringBuilder t = new StringBuilder();
             if (r.belowPct() > 0) {
-                t.append(r.belowPct()).append("% below \u00b7 ");
+                t.append(r.belowPct()).append(T.s("% below \u00b7 "));
             }
-            t.append(r.inPct()).append("% in target");
+            t.append(r.inPct()).append(T.s("% in target"));
             if (r.abovePct() > 0) {
-                t.append(" \u00b7 ").append(r.abovePct()).append("% above");
+                t.append(" \u00b7 ").append(r.abovePct()).append(T.s("% above"));
             }
             c.addView(Ui.text(this, t.toString(), 14, Ui.TEXT));
-            c.addView(Ui.text(this, "Average " + r.avgHr() + " bpm \u00b7 " + zones + ", target "
-                    + r.low + "\u2013" + r.high, 13, Ui.TEXT2));
+            c.addView(Ui.text(this, T.f("Average %s bpm \u00b7 %s, target %s\u2013%s", r.avgHr(),
+                    zones, r.low, r.high), 13, Ui.TEXT2));
         }
     }
 
@@ -440,27 +443,28 @@ public class SummaryActivity extends Activity {
     /** The talk test and how it felt: what the coach checks the zones against. */
     private void howCard(LinearLayout root) {
         LinearLayout c = card(root);
-        TextView label = Ui.text(this, "HOW WAS IT?", 12, Ui.TEXT2);
+        TextView label = Ui.text(this, T.s("HOW WAS IT?"), 12, Ui.TEXT2);
         label.setLetterSpacing(0.08f);
         c.addView(label);
-        c.addView(padTop(Ui.text(this, "In the main part, could you talk?", 15, Ui.TEXT)));
+        c.addView(padTop(Ui.text(this, T.s("In the main part, could you talk?"), 15, Ui.TEXT)));
         talkRow = new LinearLayout(this);
         for (int i = 0; i < TALK.length; i++) {
             final int value = i + 1;
-            TextView chip = Ui.chip(this, TALK[i]);
+            TextView chip = Ui.chip(this, T.s(TALK[i]));
             chip.setSelected(summary.talk == value);
             chip.setOnClickListener(v -> setTalk(value));
             talkRow.addView(chip);
         }
         c.addView(fullRow(talkRow));
-        c.addView(padTop(Ui.text(this, "The coach checks your zones against this: if \"easy\" "
-                + "runs keep coming out as hard by heart rate, your max heart rate may be off.",
+        c.addView(padTop(Ui.text(this,
+                T.s("The coach checks your zones against this: if \"easy\" runs keep "
+                        + "coming out as hard by heart rate, your max heart rate may be off."),
                 13, Ui.TEXT3)));
-        c.addView(padTop(Ui.text(this, "How did it feel?", 15, Ui.TEXT)));
+        c.addView(padTop(Ui.text(this, T.s("How did it feel?"), 15, Ui.TEXT)));
         feelRow = new LinearLayout(this);
         for (int i = 0; i < FEELINGS.length; i++) {
             final int value = i + 1;
-            TextView chip = Ui.chip(this, FEELINGS[i]);
+            TextView chip = Ui.chip(this, T.s(FEELINGS[i]));
             chip.setSelected(summary.feeling == value);
             chip.setOnClickListener(v -> {
                 summary.feeling = summary.feeling == value ? 0 : value;
@@ -540,7 +544,7 @@ public class SummaryActivity extends Activity {
      */
     private void fillCoach() {
         coachBox.removeAllViews();
-        TextView label = Ui.text(this, "COACH", 12, Ui.TEXT2);
+        TextView label = Ui.text(this, T.s("COACH"), 12, Ui.TEXT2);
         label.setLetterSpacing(0.08f);
         coachBox.addView(label);
         CoachLogic.Debrief d = null;
@@ -562,7 +566,7 @@ public class SummaryActivity extends Activity {
                 coachBox.addView(t);
             }
             if (!d.next.isEmpty()) {
-                TextView n = Ui.text(this, "Next: " + d.next, 14, 0xFF34C759);
+                TextView n = Ui.text(this, T.f("Next: %s", d.next), 14, 0xFF34C759);
                 n.setPadding(0, Ui.dp(this, 8), 0, 0);
                 coachBox.addView(n);
             }
@@ -571,12 +575,12 @@ public class SummaryActivity extends Activity {
                 said.append("\n• ").append(pnt);
             }
             if (!d.next.isEmpty()) {
-                said.append("\nNext: ").append(d.next);
+                said.append(T.s("\nNext: ")).append(d.next);
             }
-            coachBox.addView(ReportUi.link(this, "debrief", "Debrief of a " + summary.sport
-                    + " session", said.toString()));
+            coachBox.addView(ReportUi.link(this, "debrief", T.f("Debrief of a %s session",
+                    T.s(summary.sport)), said.toString()));
             if (debriefing) {
-                coachBox.addView(padTop(Ui.text(this, "Updating with your answer…", 13,
+                coachBox.addView(padTop(Ui.text(this, T.s("Updating with your answer\u2026"), 13,
                         Ui.TEXT2)));
             } else if (debriefError != null) {
                 coachBox.addView(padTop(Ui.text(this, debriefError, 13, 0xFFFF6961)));
@@ -584,7 +588,8 @@ public class SummaryActivity extends Activity {
             return;
         }
         if (debriefing) {
-            coachBox.addView(padTop(Ui.text(this, "Reading your session…", 15, Ui.TEXT2)));
+            coachBox.addView(padTop(Ui.text(this, T.s("Reading your session\u2026"), 15,
+                    Ui.TEXT2)));
             return;
         }
         if (debriefError != null) {
@@ -592,9 +597,10 @@ public class SummaryActivity extends Activity {
         }
         if (isFresh() && debriefError == null && summary.activeMs >= AUTO_DEBRIEF_MS) {
             if (summary.talk == 0 && !talkSkipped) {
-                coachBox.addView(padTop(Ui.text(this, "The coach will debrief in a moment. "
-                        + "Answer \"could you talk?\" and it will use it.", 15, Ui.TEXT2)));
-                Button now = button(coachBox, "Debrief now", false);
+                coachBox.addView(padTop(Ui.text(this,
+                        T.s("The coach will debrief in a moment. Answer \"could you talk?\" and "
+                        + "it will use it."), 15, Ui.TEXT2)));
+                Button now = button(coachBox, T.s("Debrief now"), false);
                 now.setOnClickListener(v -> {
                     handler.removeCallbacks(waitedForTalk);
                     waiting = false;
@@ -610,7 +616,8 @@ public class SummaryActivity extends Activity {
             debrief();
             return;
         }
-        Button ask = button(coachBox, debriefError != null ? "Try again" : "Ask the coach about this session", false);
+        Button ask = button(coachBox, debriefError != null ? T.s("Try again")
+                : T.s("Ask the coach about this session"), false);
         ask.setOnClickListener(v -> debrief());
     }
 
@@ -630,15 +637,15 @@ public class SummaryActivity extends Activity {
             return;
         }
         coachBox.addView(padTop(Ui.bold(Ui.text(this, d.askText.isEmpty()
-                ? "Could you talk during these?" : d.askText, 15, Ui.TEXT))));
+                ? T.s("Could you talk during these?") : d.askText, 15, Ui.TEXT))));
         SimpleDateFormat when = new SimpleDateFormat("EEE d MMM, HH:mm", Locale.getDefault());
         for (SessionStore.Summary other : open) {
-            coachBox.addView(padTop(Ui.text(this, other.sport + ", " + when.format(new Date(other.id))
-                    + ", avg HR " + other.avgHr, 13, Ui.TEXT2)));
+            coachBox.addView(padTop(Ui.text(this, T.f("%s, %s, avg HR %s", T.s(other.sport),
+                    when.format(new Date(other.id)), other.avgHr), 13, Ui.TEXT2)));
             LinearLayout row = new LinearLayout(this);
             for (int i = 0; i < TALK.length; i++) {
                 final int value = i + 1;
-                TextView chip = Ui.chip(this, TALK[i]);
+                TextView chip = Ui.chip(this, T.s(TALK[i]));
                 chip.setOnClickListener(v -> {
                     SessionStore.Summary fresh = SessionStore.load(this, other.id);
                     if (fresh != null) {
@@ -798,17 +805,18 @@ public class SummaryActivity extends Activity {
     private void share(String format) {
         File f = SessionStore.export(this, summary, format);
         if (f == null) {
-            Toast.makeText(this, "Nothing to export", Toast.LENGTH_SHORT).show();
+            Toast.makeText(this, T.s("Nothing to export"), Toast.LENGTH_SHORT).show();
             return;
         }
         android.net.Uri uri = ExportProvider.uriFor(this, f);
         Intent send = new Intent(Intent.ACTION_SEND)
-                .setType("gpx".equals(format) ? "application/gpx+xml" : "application/vnd.garmin.tcx+xml")
+                .setType("gpx".equals(format) ? "application/gpx+xml"
+                : "application/vnd.garmin.tcx+xml")
                 .putExtra(Intent.EXTRA_STREAM, uri)
                 .putExtra(Intent.EXTRA_SUBJECT, f.getName())
                 .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
         send.setClipData(ClipData.newRawUri(f.getName(), uri));
-        startActivity(Intent.createChooser(send, "Share " + format.toUpperCase(Locale.ROOT)));
+        startActivity(Intent.createChooser(send, T.f("Share %s", format.toUpperCase(Locale.ROOT))));
     }
 
     // ------------------------------------------------------------------ layout

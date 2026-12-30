@@ -127,7 +127,7 @@ public class HrManager {
     private boolean active;           // user wants to be connected
     private boolean scanning;
     private HrLogic.Alarm alarm;
-    private String state = "Not connected";
+    private String state = T.s("Not connected");
     private boolean above;
     private long lastSampleAt;
     private boolean linkLost;           // data stopped after it had flowed; cleared by fresh data
@@ -183,7 +183,7 @@ public class HrManager {
             }
             long now = System.currentTimeMillis();
             if (HrLogic.isStale(lastSampleAt, now, STALE_MS)) {
-                dropLink("No heart rate data \u2014 check the sensor");
+                dropLink(T.s("No heart rate data \u2014 check the sensor"));
                 return;
             }
             main.postDelayed(this, WATCHDOG_MS);
@@ -434,7 +434,7 @@ public class HrManager {
             tone.release();
             tone = null;
         }
-        announce("Not connected");
+        announce(T.s("Not connected"));
     }
 
     // ------------------------------------------------------------------ connect
@@ -445,18 +445,18 @@ public class HrManager {
                 (BluetoothManager) appContext.getSystemService(Context.BLUETOOTH_SERVICE);
         BluetoothAdapter adapter = manager == null ? null : manager.getAdapter();
         if (adapter == null || !adapter.isEnabled()) {
-            announce("Bluetooth is off");
+            announce(T.s("Bluetooth is off"));
             scheduleRescan(RESCAN_MS);
             return;
         }
         try {
             scanner = adapter.getBluetoothLeScanner();
         } catch (SecurityException e) {
-            announce("Bluetooth permission missing");
+            announce(T.s("Bluetooth permission missing"));
             return;
         }
         if (scanner == null) {
-            announce("Bluetooth LE unavailable");
+            announce(T.s("Bluetooth LE unavailable"));
             scheduleRescan(RESCAN_MS);
             return;
         }
@@ -541,9 +541,9 @@ public class HrManager {
             return;
         }
         stopScan();
-        String target = getDeviceName() != null ? getDeviceName() : "a heart rate sensor";
-        announce(linkLost ? "Signal lost \u2014 searching\u2026"
-                : "Searching for " + target + "\u2026");
+        String target = getDeviceName() != null ? getDeviceName() : T.s("a heart rate sensor");
+        announce(linkLost ? T.s("Signal lost \u2014 searching\u2026")
+                : T.f("Searching for %s\u2026", target));
 
         // Once a strap has worked, only ever connect to that one: in a gym or a race the
         // first heart rate strap in range may well be somebody else's.
@@ -562,7 +562,7 @@ public class HrManager {
             scanner.startScan(filters, settings, scanCallback);
             scanning = true;
         } catch (SecurityException e) {
-            announce("Bluetooth permission missing");
+            announce(T.s("Bluetooth permission missing"));
             return;
         }
         main.removeCallbacks(rescan);
@@ -592,19 +592,19 @@ public class HrManager {
             Log.i(TAG, "scan hit: " + safeName(device));
             stopScan();
             main.removeCallbacks(rescan);
-            announce("Connecting to " + safeName(device) + "\u2026");
+            announce(T.f("Connecting to %s\u2026", safeName(device)));
             try {
                 gatt = device.connectGatt(appContext, false, gattCallback,
                         BluetoothDevice.TRANSPORT_LE);
             } catch (SecurityException e) {
-                announce("Bluetooth permission missing");
+                announce(T.s("Bluetooth permission missing"));
             }
         }
 
         @Override
         public void onScanFailed(int errorCode) {
             Log.w(TAG, "scan failed: " + errorCode);
-            announce("Scan failed");
+            announce(T.s("Scan failed"));
             main.removeCallbacks(rescan);
             main.postDelayed(rescan, RESCAN_MS);
         }
@@ -633,7 +633,8 @@ public class HrManager {
         }
 
         @Override
-        public void onDescriptorWrite(BluetoothGatt g, BluetoothGattDescriptor d, final int status) {
+        public void onDescriptorWrite(BluetoothGatt g, BluetoothGattDescriptor d,
+        final int status) {
             main.post(new Runnable() {
                 @Override
                 public void run() {
@@ -645,10 +646,10 @@ public class HrManager {
                         remember(g.getDevice());
                         setConnected(true);
                         // "Live" waits for the first reading; a lost signal ends with it too.
-                        announce("Connected \u2014 waiting for heart rate\u2026");
+                        announce(T.s("Connected \u2014 waiting for heart rate\u2026"));
                         readBattery(g);
                     } else {
-                        fail("Could not start heart rate notifications");
+                        fail(T.s("Could not start heart rate notifications"));
                     }
                 }
             });
@@ -713,7 +714,7 @@ public class HrManager {
             if (g != gatt) {
                 return;
             }
-            announce("Connected, starting heart rate\u2026");
+            announce(T.s("Connected, starting heart rate\u2026"));
             try {
                 g.discoverServices();
             } catch (SecurityException ignored) {
@@ -728,11 +729,11 @@ public class HrManager {
                 return;
             }
             if (active) {
-                dropLink("Signal lost \u2014 reconnecting\u2026");
+                dropLink(T.s("Signal lost \u2014 reconnecting\u2026"));
             } else {
                 closeGatt();
                 setConnected(false);
-                announce("Not connected");
+                announce(T.s("Not connected"));
             }
         }
     }
@@ -748,7 +749,7 @@ public class HrManager {
         BluetoothGattDescriptor descriptor =
                 characteristic == null ? null : characteristic.getDescriptor(CCCD);
         if (descriptor == null) {
-            fail("No heart rate service on this device");
+            fail(T.s("No heart rate service on this device"));
             return;
         }
         try {
@@ -761,7 +762,7 @@ public class HrManager {
                 g.writeDescriptor(descriptor);
             }
         } catch (SecurityException e) {
-            announce("Bluetooth permission missing");
+            announce(T.s("Bluetooth permission missing"));
         }
         // "Live" is announced from onDescriptorWrite once the strap confirms.
     }
@@ -799,7 +800,7 @@ public class HrManager {
         lastSampleAt = System.currentTimeMillis();
         if (!hadData) {
             hadData = true;
-            announce("Live");
+            announce(T.s("Live"));
         }
         if (linkLost) {
             linkBack();
@@ -1006,9 +1007,9 @@ public class HrManager {
     private String safeName(BluetoothDevice device) {
         try {
             String name = device.getName();
-            return name == null ? "heart rate sensor" : name;
+            return name == null ? T.s("heart rate sensor") : name;
         } catch (SecurityException e) {
-            return "heart rate sensor";
+            return T.s("heart rate sensor");
         }
     }
 }

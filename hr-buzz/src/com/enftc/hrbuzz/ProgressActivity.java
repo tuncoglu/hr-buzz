@@ -52,9 +52,10 @@ public class ProgressActivity extends Activity {
 
     private void build() {
         root.removeAllViews();
-        root.addView(Ui.bold(Ui.text(this, "Progress", 26, Ui.TEXT)));
-        root.addView(padTop(Ui.text(this, "Worked out on your phone from your sessions. The coach "
-                + "is given the same figures.", 14, Ui.TEXT2), 6));
+        root.addView(Ui.bold(Ui.text(this, T.s("Progress"), 26, Ui.TEXT)));
+        root.addView(padTop(Ui.text(this,
+                T.s("Worked out on your phone from your sessions. The coach is given "
+                        + "the same figures."), 14, Ui.TEXT2), 6));
 
         List<CoachLogic.SessionInfo> sessions = coach.sessions();
         long now = System.currentTimeMillis();
@@ -65,13 +66,13 @@ public class ProgressActivity extends Activity {
             any |= w.sessions > 0;
         }
         if (!any) {
-            root.addView(padTop(Ui.text(this, "Nothing recorded in the last " + WEEKS
-                    + " weeks yet.", 15, Ui.TEXT), 16));
+            root.addView(padTop(Ui.text(this, T.f("Nothing recorded in the last %s weeks yet.",
+                    WEEKS), 15, Ui.TEXT), 16));
             return;
         }
 
         // ---- each week
-        section("Each week");
+        section(T.s("Each week"));
         LinearLayout card = card();
         for (int i = 0; i < weeks.size(); i++) {
             CoachLogic.WeekRow w = weeks.get(i);
@@ -81,23 +82,23 @@ public class ProgressActivity extends Activity {
                 while (j + 1 < weeks.size() && weeks.get(j + 1).sessions == 0) {
                     j++;
                 }
-                card.addView(heading(i == j ? weekLabel(i) : i + "\u2013" + j + " weeks ago",
+                card.addView(heading(i == j ? weekLabel(i) : T.f("%s\u2013%s weeks ago", i, j),
                         card.getChildCount() == 0));
-                card.addView(Ui.text(this, "No sessions", 14, Ui.TEXT3));
+                card.addView(Ui.text(this, T.s("No sessions"), 14, Ui.TEXT3));
                 i = j;
                 continue;
             }
             card.addView(weekHeading(w, card.getChildCount() == 0));
-            card.addView(Ui.bold(Ui.text(this, Training.km(w.km * 1000) + " km · "
-                    + hoursMinutes(w.activeMs) + " · " + w.sessions
-                    + (w.sessions == 1 ? " session" : " sessions"), 16, Ui.TEXT)));
-            card.addView(Ui.text(this, "Load " + Math.round(w.load) + (w.easyPct >= 0
-                    ? " · " + w.easyPct + "% of heart rate time in zones 1–2" : ""),
+            card.addView(Ui.bold(Ui.text(this, T.f("%s km \u00b7 %s \u00b7 %s%s",
+                    Training.km(w.km * 1000), hoursMinutes(w.activeMs), w.sessions, w.sessions == 1 ? T.s(" session") : T.s(" sessions")), 16, Ui.TEXT)));
+            card.addView(Ui.text(this, T.f("Load %s%s", Math.round(w.load), w.easyPct >= 0
+                    ? T.f(" \u00b7 %s%% of heart rate time in zones 1\u20132", w.easyPct) : ""),
                     13, Ui.TEXT2));
         }
-        root.addView(padTop(Ui.text(this, "Load is the Edwards figure on each summary (minutes "
-                + "in each zone × zone number), added up. A week's \"easy\" share is where "
-                + "the 80/20 rule is checked.", 12, Ui.TEXT3), 6));
+        root.addView(padTop(Ui.text(this,
+                T.s("Load is the Edwards figure on each summary (minutes in each zone \u00d7 "
+                        + "zone number), added up. A week's \"easy\" share is where the 80/20 "
+                        + "rule is checked."), 12, Ui.TEXT3), 6));
 
         // ---- pace against heart rate
         boolean pace = false;
@@ -105,7 +106,7 @@ public class ProgressActivity extends Activity {
             pace |= w.runPace > 0 || w.walkPace > 0;
         }
         if (pace) {
-            section("Pace and heart rate");
+            section(T.s("Pace and heart rate"));
             LinearLayout pc = card();
             for (CoachLogic.WeekRow w : weeks) {
                 if (w.runPace == 0 && w.walkPace == 0) {
@@ -113,58 +114,61 @@ public class ProgressActivity extends Activity {
                 }
                 pc.addView(weekHeading(w, pc.getChildCount() == 0));
                 if (w.runPace > 0) {
-                    pc.addView(Ui.text(this, "Run   " + split(w.runPace, w.runBpm, w.runMPerBeat),
+                    pc.addView(Ui.text(this, T.f("Run   %s", split(w.runPace, w.runBpm,
+                            w.runMPerBeat)),
                             15, Ui.TEXT));
                 }
                 if (w.walkPace > 0) {
-                    pc.addView(Ui.text(this, "Walk  " + split(w.walkPace, w.walkBpm,
-                            w.walkMPerBeat), 15, Ui.TEXT));
+                    pc.addView(Ui.text(this, T.f("Walk  %s", split(w.walkPace, w.walkBpm,
+                            w.walkMPerBeat)), 15, Ui.TEXT));
                 }
             }
-            root.addView(padTop(Ui.text(this, "Medians over each week's km splits. Fitter shows "
-                    + "as more metres per heartbeat, or a faster pace at the same heart rate. "
-                    + "Compare weeks of the same sport; one or two weeks are not a trend.", 12,
+            root.addView(padTop(Ui.text(this,
+                    T.s("Medians over each week's km splits. Fitter shows as more metres "
+                        + "per heartbeat, or a faster pace at the same heart rate. Compare "
+                        + "weeks of the same sport; one or two weeks are not a trend."), 12,
                     Ui.TEXT3), 6));
         }
 
         // ---- steadiness
         List<CoachLogic.Drift> drifts = CoachLogic.drifts(sessions, now, zone);
         if (!drifts.isEmpty()) {
-            section("Steadiness within a session");
+            section(T.s("Steadiness within a session"));
             LinearLayout dc = card();
             SimpleDateFormat when = new SimpleDateFormat("EEE d MMM", Locale.getDefault());
             for (CoachLogic.Drift d : drifts) {
                 LinearLayout row = new LinearLayout(this);
-                row.addView(Ui.text(this, when.format(new Date(d.start)) + "  " + d.sport, 15,
+                row.addView(Ui.text(this, when.format(new Date(d.start)) + "  " + T.s(d.sport), 15,
                         Ui.TEXT), new LinearLayout.LayoutParams(0,
                         ViewGroup.LayoutParams.WRAP_CONTENT, 1));
-                row.addView(Ui.text(this, String.format(Locale.ROOT, "%.1f%%  %s", d.pct,
-                        d.pct < 5 ? "steady" : d.pct <= 10 ? "some drift" : "drifted"), 15,
+                row.addView(Ui.text(this, T.f("%.1f%%  %s", d.pct,
+                        d.pct < 5 ? T.s("steady") : d.pct <= 10 ? T.s("some drift")
+                        : T.s("drifted")), 15,
                         d.pct < 5 ? 0xFF34C759 : d.pct <= 10 ? 0xFFFFC400 : 0xFFFF6961));
                 dc.addView(row);
             }
-            root.addView(padTop(Ui.text(this, "Under 5%: heart rate held steady against pace. "
-                    + "Over 10%: it crept up (tired, hot, or faster than your base for now).",
+            root.addView(padTop(Ui.text(this,
+                    T.s("Under 5%: heart rate held steady against pace. Over 10%: it crept "
+                        + "up (tired, hot, or faster than your base for now)."),
                     12, Ui.TEXT3), 6));
         }
 
         // ---- resting tests
         List<CoachLogic.Test> tests = Prefs.fitnessTests(this);
         if (!tests.isEmpty()) {
-            section("Resting tests");
+            section(T.s("Resting tests"));
             LinearLayout tc = card();
             SimpleDateFormat when = new SimpleDateFormat("EEE d MMM", Locale.getDefault());
             for (int i = tests.size() - 1; i >= 0 && tc.getChildCount() < 5; i--) {
                 CoachLogic.Test t = tests.get(i);
-                tc.addView(Ui.text(this, when.format(new Date(t.t)) + "   resting " + t.rest
-                        + (t.rmssd > 0 ? "   HRV " + t.rmssd : "")
-                        + (t.vo2 > 0 ? "   VO2max " + t.vo2 : ""), 15, Ui.TEXT));
+                tc.addView(Ui.text(this, T.f("%s   resting %s%s%s", when.format(new Date(t.t)),
+                        t.rest, t.rmssd > 0 ? T.s("   HRV ") + t.rmssd : "", t.vo2 > 0 ? T.f("   VO2max %s", t.vo2) : ""), 15, Ui.TEXT));
             }
         }
 
         // ---- the coach's read, only when asked for
         if (coach.isEnabled()) {
-            section("The coach's read");
+            section(T.s("The coach's read"));
             readBox = card();
             fillRead();
         }
@@ -173,7 +177,7 @@ public class ProgressActivity extends Activity {
     private void fillRead() {
         readBox.removeAllViews();
         if (asking) {
-            readBox.addView(Ui.text(this, "Reading your numbers…", 15, Ui.TEXT2));
+            readBox.addView(Ui.text(this, T.s("Reading your numbers\u2026"), 15, Ui.TEXT2));
             return;
         }
         if (reply != null) {
@@ -185,7 +189,7 @@ public class ProgressActivity extends Activity {
             readBox.addView(padTop(Ui.text(this, error, 14, 0xFFFF6961), 6));
         }
         Button ask = new Button(this, null, 0, R.style.SecondaryButton);
-        ask.setText(reply == null ? "Ask the coach what this says" : "Ask again");
+        ask.setText(reply == null ? T.s("Ask the coach what this says") : T.s("Ask again"));
         ask.setAllCaps(false);
         ask.setOnClickListener(v -> askCoach());
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
@@ -198,7 +202,7 @@ public class ProgressActivity extends Activity {
         asking = true;
         error = null;
         fillRead();
-        coach.ask(CoachLogic.IMPROVING, (a, err) -> {
+        coach.ask(T.s(CoachLogic.IMPROVING), (a, err) -> {
             asking = false;
             reply = a == null ? null : a.reply;
             error = err;
@@ -211,12 +215,12 @@ public class ProgressActivity extends Activity {
     // ------------------------------------------------------------------ helpers
 
     private static String split(int paceSec, int bpm, double metresPerBeat) {
-        StringBuilder sb = new StringBuilder(Training.pace(1000.0 / paceSec)).append(" /km");
+        StringBuilder sb = new StringBuilder(Training.pace(1000.0 / paceSec)).append(T.s(" /km"));
         if (bpm > 0) {
-            sb.append(" at ").append(bpm).append(" bpm");
+            sb.append(T.s(" at ")).append(bpm).append(T.s(" bpm"));
         }
         if (metresPerBeat > 0) {
-            sb.append(String.format(Locale.ROOT, " · %.2f m per beat", metresPerBeat));
+            sb.append(T.f(" \u00b7 %.2f m per beat", metresPerBeat));
         }
         return sb.toString();
     }
@@ -226,7 +230,8 @@ public class ProgressActivity extends Activity {
     }
 
     private static String weekLabel(int weeksAgo) {
-        return weeksAgo == 0 ? "This week" : weeksAgo == 1 ? "Last week" : weeksAgo + " weeks ago";
+        return weeksAgo == 0 ? T.s("This week") : weeksAgo == 1 ? T.s("Last week")
+                : T.f("%s weeks ago", weeksAgo);
     }
 
     private TextView weekHeading(CoachLogic.WeekRow w, boolean first) {

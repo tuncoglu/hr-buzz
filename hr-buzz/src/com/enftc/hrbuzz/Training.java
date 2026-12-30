@@ -151,36 +151,36 @@ public final class Training {
             total += zoneMs[z];
         }
         if (total < 60000) {
-            return "Too short to rate";
+            return T.s("Too short to rate");
         }
         // Hard work counts even when it is a small share of the session.
         if (zoneMs[5] >= 3 * 60000 || zoneMs[5] * 10 >= total) {
-            return "Maximal \u2014 speed and VO2max";
+            return T.s("Maximal \u2014 speed and VO2max");
         }
         if (zoneMs[4] >= 10 * 60000 || zoneMs[4] * 4 >= total) {
-            return "Threshold \u2014 sustained high speed";
+            return T.s("Threshold \u2014 sustained high speed");
         }
         if (zoneMs[3] + zoneMs[4] >= total / 2) {
-            return "Tempo \u2014 aerobic fitness";
+            return T.s("Tempo \u2014 aerobic fitness");
         }
         if (zoneMs[2] + zoneMs[3] >= total / 2) {
-            return "Base endurance";
+            return T.s("Base endurance");
         }
-        return "Recovery";
+        return T.s("Recovery");
     }
 
     /** Light / Moderate / Hard / Very hard from a TRIMP score. */
     public static String loadLabel(double trimp) {
         if (trimp < 50) {
-            return "Light";
+            return T.s("Light");
         }
         if (trimp < 120) {
-            return "Moderate";
+            return T.s("Moderate");
         }
         if (trimp < 250) {
-            return "Hard";
+            return T.s("Hard");
         }
-        return "Very hard";
+        return T.s("Very hard");
     }
 
     /** Estimated VO2max from heart rates alone (Uth et al. 2004). */
@@ -323,14 +323,14 @@ public final class Training {
     public static String weekLabel(long weekStartDay, long now, java.time.ZoneId zone) {
         long thisWeek = weekStartDay(now, zone);
         if (weekStartDay == thisWeek) {
-            return "This week";
+            return T.s("This week");
         }
         if (weekStartDay == thisWeek - 7) {
-            return "Last week";
+            return T.s("Last week");
         }
         java.time.LocalDate d = java.time.LocalDate.ofEpochDay(weekStartDay);
-        return "Week of " + d.getDayOfMonth() + " " + d.getMonth()
-                .getDisplayName(java.time.format.TextStyle.SHORT, Locale.ENGLISH);
+        return T.f("Week of %s %s", d.getDayOfMonth(), d.getMonth()
+                .getDisplayName(java.time.format.TextStyle.SHORT, T.locale()));
     }
 
     /** Minutes:seconds per km for a speed in m/s; "--:--" when stopped or implausible. */
@@ -346,7 +346,7 @@ public final class Training {
     }
 
     public static String km(double metres) {
-        return String.format(Locale.ROOT, "%.2f", metres / 1000);
+        return T.n(String.format(Locale.ROOT, "%.2f", metres / 1000));
     }
 
     /**
@@ -359,20 +359,22 @@ public final class Training {
      */
     public static String planAnnouncement(int step, int steps, long remainingMs, int bpm,
                                           int status, boolean gps, double distanceM) {
-        StringBuilder sb = new StringBuilder("Step ").append(step).append(" of ").append(steps)
+        StringBuilder sb = new StringBuilder(T.s("Step ")).append(step).append(T.s(" of ")).append(steps)
                 .append(". ");
         if (remainingMs < 60000) {
-            sb.append("Under a minute left. ");
+            sb.append(T.s("Under a minute left. "));
         } else {
             long minutes = (remainingMs + 59999) / 60000;
-            sb.append(minutes).append(minutes == 1 ? " minute left. " : " minutes left. ");
+            sb.append(minutes).append(minutes == 1 ? T.s(" minute left. ")
+                    : T.s(" minutes left. "));
         }
         if (gps && distanceM > 0) {
-            sb.append(String.format(Locale.ROOT, "%.2f kilometres. ", distanceM / 1000));
+            sb.append(T.f("%.2f kilometres. ", distanceM / 1000));
         }
         if (bpm > 0) {
-            sb.append("Heart rate ").append(bpm).append(status == 0 ? ", in target."
-                    : status > 0 ? ", above target. Ease off." : ", below target. Pick it up.");
+            sb.append(T.s("Heart rate ")).append(bpm).append(status == 0 ? T.s(", in target.")
+                    : status > 0 ? T.s(", above target. Ease off.")
+                    : T.s(", below target. Pick it up."));
         }
         return sb.toString().trim();
     }
@@ -384,22 +386,22 @@ public final class Training {
         long minutes = activeMs / 60000;
         long hours = minutes / 60;
         if (hours > 0) {
-            sb.append(hours).append(hours == 1 ? " hour " : " hours ");
+            sb.append(hours).append(hours == 1 ? T.s(" hour ") : T.s(" hours "));
             minutes %= 60;
         }
-        sb.append(minutes).append(minutes == 1 ? " minute. " : " minutes. ");
+        sb.append(minutes).append(minutes == 1 ? T.s(" minute. ") : T.s(" minutes. "));
         if (gps) {
-            sb.append(String.format(Locale.ROOT, "%.2f kilometres. ", distanceM / 1000));
+            sb.append(T.f("%.2f kilometres. ", distanceM / 1000));
             if (speed >= 0.3) {
                 long secPerKm = Math.round(1000 / speed);
-                sb.append("Pace ").append(secPerKm / 60).append(' ')
+                sb.append(T.s("Pace ")).append(secPerKm / 60).append(' ')
                         .append(String.format(Locale.ROOT, "%02d", secPerKm % 60)).append(". ");
             }
         }
         if (bpm > 0) {
-            sb.append("Heart rate ").append(bpm);
+            sb.append(T.s("Heart rate ")).append(bpm);
             if (zone > 0) {
-                sb.append(", zone ").append(zone);
+                sb.append(T.s(", zone ")).append(zone);
             }
             sb.append('.');
         }
@@ -763,7 +765,8 @@ public final class Training {
                 splitHrWeighted += (double) s.bpm * dt;
                 maxHr = Math.max(maxHr, s.bpm);
                 zoneMs[zone(s.bpm, profile.hrMax)] += dt;
-                kcal += kcalPerMin(s.bpm, profile.male, profile.age, profile.weightKg, profile.hrMax)
+                kcal += kcalPerMin(s.bpm, profile.male, profile.age, profile.weightKg,
+                        profile.hrMax)
                         * dt / 60000.0;
             }
 

@@ -221,10 +221,10 @@ public class Recorder implements HrManager.Listener {
             return "";
         }
         if (locationManager == null) {
-            return "GPS unavailable";
+            return T.s("GPS unavailable");
         }
         if (!fresh(lastFix)) {
-            return "Waiting for GPS\u2026";
+            return T.s("Waiting for GPS\u2026");
         }
         return String.format(Locale.ROOT, "GPS \u00b1%d m", Math.round(lastFix.getAccuracy()));
     }
@@ -315,7 +315,7 @@ public class Recorder implements HrManager.Listener {
         anchor = null;
         walkBreak = false;      // a pause ends a walk break, here and in HrManager
         hr.setSessionRunning(false);
-        say("Paused.");
+        say(T.s("Paused."));
         acknowledge();
         notifyListeners();
     }
@@ -359,8 +359,8 @@ public class Recorder implements HrManager.Listener {
             hr.setWalkBreak(walkBreak);     // a walk break lowers the low alert; a jog does not
         }
         if (tell) {
-            say(jogging ? (walkBreak ? "Jogging." : "Back to walking.")
-                    : walkBreak ? "Walk break." : "Back to it.");
+            say(jogging ? (walkBreak ? T.s("Jogging.") : T.s("Back to walking."))
+                    : walkBreak ? T.s("Walk break.") : T.s("Back to it."));
             acknowledge();
         }
         notifyListeners();
@@ -377,7 +377,7 @@ public class Recorder implements HrManager.Listener {
             motion.take();              // what came in while paused is not this stretch
             gait.clearWindows();
         }
-        say("Resumed.");
+        say(T.s("Resumed."));
         acknowledge();
         notifyListeners();
     }
@@ -409,7 +409,8 @@ public class Recorder implements HrManager.Listener {
             long footMs = stats.gaitMs[Gait.WALK] + stats.gaitMs[Gait.JOG] + stats.gaitMs[Gait.RUN];
             if (counted > 0) {
                 session.steps = (int) counted;
-                session.cadence = footMs >= 60000 ? (int) Math.round(counted * 60000.0 / footMs) : 0;
+                session.cadence = footMs >= 60000 ? (int) Math.round(counted * 60000.0 / footMs)
+                        : 0;
             }
             if (plan != null) {
                 session.stepResults = tracker != null ? tracker.results : session.stepResults;
@@ -432,10 +433,10 @@ public class Recorder implements HrManager.Listener {
                         .putLong("hrMaxSeenAt", id).apply();
             }
             acknowledge();
-            say("Session saved. " + Training.announcement(stats.activeMs, stats.distanceM,
+            say(T.f("Session saved. %s", Training.announcement(stats.activeMs, stats.distanceM,
                     stats.avgSpeed(), session.gps, stats.avgHr(), 0)
-                    .replace("Heart rate", "Average heart rate")
-                    .replace("Pace", "Average pace"), true);
+                    .replace(T.s("Heart rate "), T.s("Average heart rate "))
+                    .replace(T.s("Pace "), T.s("Average pace "))), true);
         } else {
             SessionStore.delete(appContext, id);
             stopVoice();
@@ -545,8 +546,9 @@ public class Recorder implements HrManager.Listener {
             applySport(to);
             undoSport = from;
             undoUntil = System.currentTimeMillis() + UNDO_MS;
-            say("Looks like " + Gait.NAMES[Gait.onFoot(now) && Gait.family(to) == Gait.RUNS
-                    ? Gait.RUN : now] + ". Switched to " + to.toLowerCase(Locale.ROOT) + ".");
+            say(T.f("Looks like %s. Switched to %s.", T.s(Gait.NAMES[Gait.onFoot(now)
+                    && Gait.family(to) == Gait.RUNS ? Gait.RUN : now]),
+                    T.s(to).toLowerCase(T.locale())));
             acknowledge();
             Log.i(TAG, "sport " + from + " -> " + to);
         }
@@ -577,7 +579,7 @@ public class Recorder implements HrManager.Listener {
         undoSport = null;
         vote.settle();
         applySport(back);
-        say("Back to " + back.toLowerCase(Locale.ROOT) + ".");
+        say(T.f("Back to %s.", T.s(back).toLowerCase(T.locale())));
         acknowledge();
         notifyListeners();
     }
@@ -668,7 +670,8 @@ public class Recorder implements HrManager.Listener {
             return;
         }
         try {
-            gaitLog.write(String.format(Locale.ROOT, "%d,%s,%d,%d,%.1f,%.1f,%.2f,%.2f,%d,%s,%s,%s,%s\n",
+            gaitLog.write(String.format(Locale.ROOT,
+                    "%d,%s,%d,%d,%.1f,%.1f,%.2f,%.2f,%d,%s,%s,%s,%s\n",
                     System.currentTimeMillis(), session.sport, m.steps < 0 ? -1 : logSteps,
                     gait.spm(), kmh, gait.medianKmh(), gait.medianBounce(), m.bounceMedian, bpm,
                     Gait.NAMES[gait.raw()], Gait.NAMES[gait.current()], walkBreak ? "w" : "",
@@ -742,7 +745,8 @@ public class Recorder implements HrManager.Listener {
         tightenAtMs = -1;
         if (idx >= n) {
             hr.clearSessionLimits();
-            sayAlways("Workout complete. Keep going if you like, or finish when you're ready.");
+            sayAlways(T.s("Workout complete. Keep going if you like, or finish when you're "
+                        + "ready."));
             notifyListeners();
             return;
         }
@@ -757,10 +761,10 @@ public class Recorder implements HrManager.Listener {
         } else {
             hr.setSessionLimits(limits[0], limits[1]);
         }
-        String zones = st.zoneLow == st.zoneHigh ? "zone " + st.zoneLow
-                : "zones " + st.zoneLow + " to " + st.zoneHigh;
-        sayAlways("Step " + (idx + 1) + " of " + n + ". " + st.name + ", " + zones + ", "
-                + st.minutes + (st.minutes == 1 ? " minute. " : " minutes. ") + st.cue);
+        String zones = st.zoneLow == st.zoneHigh ? T.f("zone %s", st.zoneLow)
+                : T.f("zones %s to %s", st.zoneLow, st.zoneHigh);
+        sayAlways(T.f("Step %s of %s. %s, %s, %s%s%s", idx + 1, n, st.name, zones, st.minutes,
+                st.minutes == 1 ? T.s(" minute. ") : T.s(" minutes. "), st.cue));
         Log.i(TAG, "step " + (idx + 1) + "/" + n + " " + st.name + " limits " + limits[1]
                 + "-" + limits[0]);
     }
@@ -799,7 +803,7 @@ public class Recorder implements HrManager.Listener {
             locationManager.requestLocationUpdates(LocationManager.GPS_PROVIDER, 1000, 0,
                     locationListener, Looper.getMainLooper());
         } catch (SecurityException | IllegalArgumentException e) {
-            Log.w(TAG, "GPS unavailable", e);
+            Log.w(TAG, T.s("GPS unavailable"), e);
             locationManager = null;
         }
     }
@@ -883,7 +887,7 @@ public class Recorder implements HrManager.Listener {
             ttsReady = status == TextToSpeech.SUCCESS;
             if (ttsReady) {
                 tts.setAudioAttributes(attrs);
-                tts.setLanguage(Locale.UK);
+                tts.setLanguage(T.voice());
                 // After this callback, once the progress listener below is in place.
                 main.post(() -> {
                     if (tts != null) {
@@ -1055,11 +1059,11 @@ public class Recorder implements HrManager.Listener {
         lastSpokenAlarm = event;
         lastSpokenAlarmAt = now;
         if (event == HrLogic.Alarm.OVER) {
-            say("Heart rate " + bpm + ". Too high, ease off.");
+            say(T.f("Heart rate %s. Too high, ease off.", bpm));
         } else if (event == HrLogic.Alarm.UNDER) {
-            say("Heart rate " + bpm + ". Too low, pick it up.");
+            say(T.f("Heart rate %s. Too low, pick it up.", bpm));
         } else if (event == HrLogic.Alarm.LOST) {
-            say("Heart rate signal lost. Check the sensor.");
+            say(T.s("Heart rate signal lost. Check the sensor."));
         }
     }
 

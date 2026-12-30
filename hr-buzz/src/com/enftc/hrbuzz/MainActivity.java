@@ -75,6 +75,7 @@ public class MainActivity extends Activity implements HrManager.Listener, Record
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_main);
+        Ui.translate(findViewById(android.R.id.content));
         Ui.darkBars(this);
 
         hr = HrManager.get(this);
@@ -110,7 +111,7 @@ public class MainActivity extends Activity implements HrManager.Listener, Record
         String chosen = Prefs.sport(this);
         for (int i = 0; i < Prefs.SPORTS.length; i++) {
             final int index = i;
-            TextView chip = Ui.chip(this, Prefs.SPORTS[i]);
+            TextView chip = Ui.chip(this, T.s(Prefs.SPORTS[i]));
             chip.setOnClickListener(v -> {
                 Ui.select(sportsRow, index);
                 Prefs.of(this).edit().putString("sport", Prefs.SPORTS[index]).apply();
@@ -168,7 +169,8 @@ public class MainActivity extends Activity implements HrManager.Listener, Record
                 uris.add(u);
             }
         } else if (Intent.ACTION_SEND_MULTIPLE.equals(intent.getAction())) {
-            ArrayList<Uri> list = intent.getParcelableArrayListExtra(Intent.EXTRA_STREAM, Uri.class);
+            ArrayList<Uri> list = intent.getParcelableArrayListExtra(Intent.EXTRA_STREAM,
+                    Uri.class);
             if (list != null) {
                 uris.addAll(list);
             }
@@ -189,13 +191,13 @@ public class MainActivity extends Activity implements HrManager.Listener, Record
         try {
             startActivityForResult(pick, REQ_IMPORT);
         } catch (Exception e) {
-            Toast.makeText(this, "No file picker on this phone", Toast.LENGTH_SHORT).show();
+            Toast.makeText(this, T.s("No file picker on this phone"), Toast.LENGTH_SHORT).show();
         }
     }
 
     /** Reads TCX files off the main thread and reports what came in, one line per file. */
     private void importFiles(List<Uri> uris) {
-        Toast.makeText(this, "Importing\u2026", Toast.LENGTH_SHORT).show();
+        Toast.makeText(this, T.s("Importing\u2026"), Toast.LENGTH_SHORT).show();
         Context app = getApplicationContext();
         new Thread(() -> {
             StringBuilder report = new StringBuilder();
@@ -206,26 +208,26 @@ public class MainActivity extends Activity implements HrManager.Listener, Record
                     Import.Result r = Import.tcx(in);
                     SessionStore.Summary s = SessionStore.importSession(app, r);
                     if (s == null) {
-                        report.append(when.format(new Date(r.start))).append(": already in HR Buzz\n");
+                        report.append(when.format(new Date(r.start))).append(T.s(": already in HR Buzz\n"));
                         continue;
                     }
                     added++;
-                    report.append(s.sport).append(", ").append(when.format(new Date(s.id)))
+                    report.append(T.s(s.sport)).append(", ").append(when.format(new Date(s.id)))
                             .append(": ").append(Training.duration(s.activeMs));
                     if (s.distanceM > 0) {
-                        report.append(", ").append(Training.km(s.distanceM)).append(" km");
+                        report.append(", ").append(Training.km(s.distanceM)).append(T.s(" km"));
                     }
                     if (s.avgHr > 0) {
-                        report.append(", avg HR ").append(s.avgHr);
+                        report.append(T.s(", avg HR ")).append(s.avgHr);
                     }
                     if (r.pauses > 0) {
                         report.append(", ").append(r.pauses)
-                                .append(r.pauses == 1 ? " pause" : " pauses");
+                                .append(r.pauses == 1 ? T.s(" pause") : T.s(" pauses"));
                     }
                     report.append('\n');
                 } catch (Import.ImportException | java.io.IOException | SecurityException e) {
-                    report.append("Skipped a file: ").append(e instanceof Import.ImportException
-                            ? e.getMessage() : "couldn't read it").append('\n');
+                    report.append(T.s("Skipped a file: ")).append(e instanceof Import.ImportException
+                            ? e.getMessage() : T.s("couldn't read it")).append('\n');
                 }
             }
             if (added > 0) {
@@ -238,8 +240,9 @@ public class MainActivity extends Activity implements HrManager.Listener, Record
                 }
                 showSessions();
                 new android.app.AlertDialog.Builder(this)
-                        .setTitle(count == 0 ? "Nothing imported"
-                                : "Imported " + count + (count == 1 ? " session" : " sessions"))
+                        .setTitle(count == 0 ? T.s("Nothing imported")
+                                : T.f("Imported %s%s", count, count == 1 ? T.s(" session")
+                                : T.s(" sessions")))
                         .setMessage(report.toString().trim())
                         .setPositiveButton("OK", null)
                         .show();
@@ -277,10 +280,11 @@ public class MainActivity extends Activity implements HrManager.Listener, Record
     private void drawMove(Move.Summary move) {
         moveCard.removeAllViews();
         moveCard.setVisibility(View.VISIBLE);
-        moveCard.addView(label("MOVE MINUTES"));
+        moveCard.addView(label(T.s("MOVE MINUTES")));
         int[] week = move == null ? null : move.lastWeek(java.time.LocalDate.now());
         if (week == null || week[0] < 0) {
-            moveCard.addView(gap(Ui.text(this, "Reading Health Connect\u2026", 15, Ui.TEXT2), 6));
+            moveCard.addView(gap(Ui.text(this, T.s("Reading Health Connect\u2026"), 15, Ui.TEXT2),
+                    6));
             return;
         }
         int total = Move.Summary.total(week);
@@ -288,12 +292,12 @@ public class MainActivity extends Activity implements HrManager.Listener, Record
             drawRecordedWeek(total);
             return;
         }
-        moveCard.addView(gap(Ui.bold(Ui.text(this, week[0] + " min today", 24, Ui.TEXT)), 6));
-        moveCard.addView(gap(Ui.text(this, total + " min in the last 7 days (goal "
-                + Move.WEEKLY_GOAL + ")", 15, 0xFFC8C8CE), 4));
+        moveCard.addView(gap(Ui.bold(Ui.text(this, T.f("%s min today", week[0]), 24, Ui.TEXT)), 6));
+        moveCard.addView(gap(Ui.text(this, T.f("%s min in the last 7 days (goal %s)", total,
+                Move.WEEKLY_GOAL), 15, 0xFFC8C8CE), 4));
         String level = Move.level(week);
         if (!level.equals("unknown")) {
-            moveCard.addView(gap(Ui.text(this, "Lately: " + level, 13, Ui.TEXT2), 4));
+            moveCard.addView(gap(Ui.text(this, T.f("Lately: %s", T.s(level)), 13, Ui.TEXT2), 4));
         }
     }
 
@@ -307,13 +311,14 @@ public class MainActivity extends Activity implements HrManager.Listener, Record
         }
         long[] w = Move.recordedWeek(mine, System.currentTimeMillis());
         moveCard.removeAllViews();
-        moveCard.addView(label("LAST 7 DAYS"));
-        moveCard.addView(gap(Ui.bold(Ui.text(this, Training.km(w[2]) + " km recorded", 24,
+        moveCard.addView(label(T.s("LAST 7 DAYS")));
+        moveCard.addView(gap(Ui.bold(Ui.text(this, T.f("%s km recorded", Training.km(w[2])), 24,
                 Ui.TEXT)), 6));
-        moveCard.addView(gap(Ui.text(this, w[0] + (w[0] == 1 ? " session, " : " sessions, ")
+        moveCard.addView(gap(Ui.text(this, w[0] + (w[0] == 1 ? T.s(" session, ")
+                : T.s(" sessions, "))
                 + Training.duration(w[1]), 15, 0xFFC8C8CE), 4));
-        moveCard.addView(gap(Ui.text(this, "Moving " + moving + " min in all, well past the "
-                + Move.WEEKLY_GOAL + " min guide", 13, Ui.TEXT2), 4));
+        moveCard.addView(gap(Ui.text(this, T.f("Moving %s min in all, well past the %s min guide",
+                moving, Move.WEEKLY_GOAL), 13, Ui.TEXT2), 4));
     }
 
     // ------------------------------------------------------------------ coach
@@ -353,7 +358,7 @@ public class MainActivity extends Activity implements HrManager.Listener, Record
 
     private void startPlan() {
         if (Coach.get(this).todayPlan() == null) {
-            Toast.makeText(this, "No plan for today yet", Toast.LENGTH_SHORT).show();
+            Toast.makeText(this, T.s("No plan for today yet"), Toast.LENGTH_SHORT).show();
             return;
         }
         coachedStart = true;
@@ -389,26 +394,29 @@ public class MainActivity extends Activity implements HrManager.Listener, Record
             coachCard.addView(test, btnLp(0));
         }
         if (!coach.isEnabled()) {
-            coachCard.addView(label("COACH"));
-            coachCard.addView(gap(Ui.text(this, "A coach that plans each day around your goal, "
-                    + "sets your heart rate alerts for you and talks you through the session. "
-                    + "Uses the AI service you choose (OpenAI, Claude, Gemini or DeepSeek) with "
-                    + "your own API key; off until you set it up.", 15, 0xFFC8C8CE), 6));
-            Button setup = secondary("Set up the coach");
-            setup.setOnClickListener(v -> startActivity(new Intent(this, CoachSetupActivity.class)));
+            coachCard.addView(label(T.s("COACH")));
+            coachCard.addView(gap(Ui.text(this,
+                    T.s("A coach that plans each day around your goal, sets your heart rate "
+                        + "alerts for you and talks you through the session. Uses the AI "
+                        + "service you choose (OpenAI, Claude, Gemini or DeepSeek) with your "
+                        + "own API key; off until you set it up."), 15, 0xFFC8C8CE), 6));
+            Button setup = secondary(T.s("Set up the coach"));
+            setup.setOnClickListener(v -> startActivity(new Intent(this,
+                    CoachSetupActivity.class)));
             coachCard.addView(setup, btnLp(10));
             return;
         }
 
         LinearLayout head = new LinearLayout(this);
         head.setGravity(Gravity.CENTER_VERTICAL);
-        TextView headLabel = label(waiting != null ? "TODAY'S PLAN" : "COACH \u00b7 TODAY");
+        TextView headLabel = label(waiting != null ? T.s("TODAY'S PLAN")
+                : T.s("COACH \u00b7 TODAY"));
         if (waiting != null) {
             headLabel.setTextColor(0xFF34C759);
         }
         head.addView(headLabel, new LinearLayout.LayoutParams(0,
                 ViewGroup.LayoutParams.WRAP_CONTENT, 1));
-        TextView open = Ui.text(this, "Open coach", 14, Ui.TEXT);
+        TextView open = Ui.text(this, T.s("Open coach"), 14, Ui.TEXT);
         open.setPadding(Ui.dp(this, 12), Ui.dp(this, 10), 0, Ui.dp(this, 10));
         open.setOnClickListener(v -> startActivity(new Intent(this, CoachActivity.class)));
         head.addView(open);
@@ -423,7 +431,8 @@ public class MainActivity extends Activity implements HrManager.Listener, Record
         CoachLogic.Plan plan = coach.todayPlan();
         if (plan == null) {
             if (coach.isPlanning()) {
-                coachCard.addView(gap(Ui.text(this, "Planning your day\u2026", 17, Ui.TEXT), 6));
+                coachCard.addView(gap(Ui.text(this, T.s("Planning your day\u2026"), 17, Ui.TEXT),
+                        6));
                 // A plan can be started from another screen (setup), with nobody to tell this
                 // card when it ends: look again until it has.
                 coachCard.removeCallbacks(planPoll);
@@ -431,10 +440,11 @@ public class MainActivity extends Activity implements HrManager.Listener, Record
                 return;
             }
             coachCard.addView(gap(Ui.text(this, coachError != null ? coachError
-                    : "No plan for today yet.", 15, coachError != null ? 0xFFFF6961 : 0xFFC8C8CE), 6));
-            boolean keyProblem = coachError != null && coachError.contains("API key");
-            Button plan1 = secondary(keyProblem ? "Open coach settings"
-                    : coachError != null ? "Try again" : "Plan my day");
+                    : T.s("No plan for today yet."), 15, coachError != null ? 0xFFFF6961
+                    : 0xFFC8C8CE), 6));
+            boolean keyProblem = coachError != null && coachError.contains(T.s("API key"));
+            Button plan1 = secondary(keyProblem ? T.s("Open coach settings")
+                    : coachError != null ? T.s("Try again") : T.s("Plan my day"));
             plan1.setOnClickListener(v -> {
                 if (keyProblem) {
                     coachError = null;
@@ -448,18 +458,19 @@ public class MainActivity extends Activity implements HrManager.Listener, Record
         }
 
         if (coach.todayDone()) {
-            coachCard.addView(gap(Ui.bold(Ui.text(this, "Done for today \u2713", 24, Ui.TEXT)), 6));
-            coachCard.addView(gap(Ui.text(this, plan.title + " is in the bag. The next plan "
-                    + "arrives tomorrow morning.", 15, 0xFFC8C8CE), 4));
+            coachCard.addView(gap(Ui.bold(Ui.text(this, T.s("Done for today \u2713"), 24, Ui.TEXT)),
+                    6));
+            coachCard.addView(gap(Ui.text(this,
+                    T.f("%s is in the bag. The next plan arrives tomorrow morning.", plan.title), 15, 0xFFC8C8CE), 4));
             return;
         }
 
-        String title = plan.rest ? plan.title : plan.title + ", " + plan.totalMinutes() + " min";
+        String title = plan.rest ? plan.title : T.f("%s, %s min", plan.title, plan.totalMinutes());
         coachCard.addView(gap(Ui.bold(Ui.text(this, title, 24, Ui.TEXT)), 6));
         double km = plan.rest ? 0 : coach.estimatedKm(plan);
         if (km > 0) {
-            coachCard.addView(gap(Ui.text(this, "About " + CoachLogic.kmText(km)
-                    + " km at your usual pace", 13, Ui.TEXT2), 2));
+            coachCard.addView(gap(Ui.text(this, T.f("About %s km at your usual pace",
+                    CoachLogic.kmText(km)), 13, Ui.TEXT2), 2));
         }
         if (!plan.message.isEmpty()) {
             // The lead only: the whole note is in the coach screen.
@@ -468,7 +479,7 @@ public class MainActivity extends Activity implements HrManager.Listener, Record
             note.setOnClickListener(v -> startActivity(new Intent(this, CoachActivity.class)));
             coachCard.addView(gap(note, 4));
             if (!lead.equals(plan.message)) {
-                TextView more = Ui.text(this, "Read the full note", 13, 0xFF4F8EF7);
+                TextView more = Ui.text(this, T.s("Read the full note"), 13, 0xFF4F8EF7);
                 more.setPadding(0, Ui.dp(this, 6), 0, Ui.dp(this, 6));
                 more.setOnClickListener(v -> startActivity(new Intent(this, CoachActivity.class)));
                 coachCard.addView(more);
@@ -477,13 +488,12 @@ public class MainActivity extends Activity implements HrManager.Listener, Record
         if (!plan.rest) {
             coachCard.addView(Ui.stepsBar(this, plan), buttonLp(12));
             int[] lim = mainLimits(plan);
-            coachCard.addView(gap(Ui.text(this, "Alerts set for you: beep above " + lim[0]
-                    + (lim[1] > 0 ? ", below " + lim[1] : "")
-                    + (hr.isAlarmOn() ? "" : ". Your alarm switch is off; alerts turn on for "
-                    + "this session only"), 13, 0xFFC8C8CE), 8));
+            coachCard.addView(gap(Ui.text(this, T.f("Alerts set for you: beep above %s%s%s", lim[0],
+                    lim[1] > 0 ? T.f(", below %s", lim[1]) : "", hr.isAlarmOn() ? "" : T.s(". Your alarm switch is off; alerts turn on for this session only")), 13, 0xFFC8C8CE), 8));
             if (waiting != null) {
-                coachCard.addView(gap(Ui.text(this, "Not started yet. Tap Start below to follow "
-                        + "it: alerts and spoken steps only run in a planned session.",
+                coachCard.addView(gap(Ui.text(this,
+                        T.s("Not started yet. Tap Start below to follow it: alerts and spoken "
+                        + "steps only run in a planned session."),
                         13, 0xFF34C759), 6));
             }
         }
@@ -492,10 +502,11 @@ public class MainActivity extends Activity implements HrManager.Listener, Record
         }
         if (!plan.rest) {
             Button start = new Button(this, null, 0, R.style.PrimaryButton);
-            start.setText(recorder.isRecording() ? "Session in progress \u2014 open" : "Start this run");
+            start.setText(recorder.isRecording() ? T.s("Session in progress \u2014 open")
+                    : T.s("Start this run"));
             if (!"Running".equals(plan.sport)) {
-                start.setText(recorder.isRecording() ? "Session in progress \u2014 open"
-                        : "Start this session");
+                start.setText(recorder.isRecording() ? T.s("Session in progress \u2014 open")
+                        : T.s("Start this session"));
             }
             start.setAllCaps(false);
             start.setOnClickListener(v -> startPlan());
@@ -505,27 +516,30 @@ public class MainActivity extends Activity implements HrManager.Listener, Record
             coachCard.addView(start, lp);
         }
         if (coach.isPlanning()) {
-            coachCard.addView(gap(Ui.text(this, "Updating today's plan\u2026", 14, Ui.TEXT2), 10));
+            coachCard.addView(gap(Ui.text(this, T.s("Updating today's plan\u2026"), 14, Ui.TEXT2),
+                    10));
         } else if (coachError != null) {
             coachCard.addView(gap(Ui.text(this, coachError, 14, 0xFFFF6961), 10));
         }
         LinearLayout chips = new LinearLayout(this);
         if (plan.rest) {
-            chips.addView(chip("I want to train", () -> refreshPlan("They want to train today "
-                    + "after all; plan something suitable.")), chipLp());
+            chips.addView(chip(T.s("I want to train"),
+                    () -> refreshPlan("They want to train today after all; "
+                    + "plan something suitable.")), chipLp());
         } else {
-            chips.addView(chip("Not today", () -> change(CoachLogic.notToday(plan, plan.date),
+            chips.addView(chip(T.s("Not today"), () -> change(CoachLogic.notToday(plan, plan.date),
                     "tapped Not today")), chipLp());
-            chips.addView(chip("Shorter", () -> {
+            chips.addView(chip(T.s("Shorter"), () -> {
                 CoachLogic.Plan shorter = CoachLogic.shorter(plan);
                 if (shorter == null) {
-                    Toast.makeText(this, "It's already as short as it gets", Toast.LENGTH_SHORT)
+                    Toast.makeText(this, T.s("It's already as short as it gets"),
+                            Toast.LENGTH_SHORT)
                             .show();
                 } else {
                     change(shorter, "tapped Shorter");
                 }
             }), chipLp());
-            chips.addView(chip("Harder", () -> {
+            chips.addView(chip(T.s("Harder"), () -> {
                 previousPlan = CoachLogic.copy(plan);
                 coachError = null;
                 Coach.get(this).harder(plan, (p, err) -> {
@@ -541,7 +555,7 @@ public class MainActivity extends Activity implements HrManager.Listener, Record
             }), chipLp());
         }
         if (previousPlan != null) {
-            chips.addView(chip("Undo", () -> {
+            chips.addView(chip(T.s("Undo"), () -> {
                 Coach.get(this).replacePlan(previousPlan, "undid the last change");
                 previousPlan = null;
                 coachError = null;
@@ -561,7 +575,7 @@ public class MainActivity extends Activity implements HrManager.Listener, Record
     }
 
     private static final String[] SLEPT = {"Well", "OK", "Badly"};
-    private static final String[] GUT = {"Fine", "Off"};
+    private static final String[] GUT = {"Fine", "Off|digestion"};
 
     /**
      * The morning check-in (how they slept, how their digestion is) until both are answered,
@@ -570,16 +584,17 @@ public class MainActivity extends Activity implements HrManager.Listener, Record
     private void showCheckIn(Coach coach) {
         int[] answers = coach.checkIn();
         if (answers[0] == 0 || answers[1] == 0) {
-            coachCard.addView(checkInRow("Slept", SLEPT, answers[0],
+            coachCard.addView(checkInRow(T.s("Slept"), SLEPT, answers[0],
                     v -> coach.setCheckIn(v, -1)), btnLp(8));
-            coachCard.addView(checkInRow("Digestion", GUT, answers[1],
+            coachCard.addView(checkInRow(T.s("Digestion"), GUT, answers[1],
                     v -> coach.setCheckIn(-1, v)), btnLp(6));
         }
         if (testLinkDue(coach)) {
-            TextView test = Ui.text(this, "Take the 5-minute resting test, so today matches how "
-                    + "you recovered", 13, 0xFF4F8EF7);
+            TextView test = Ui.text(this,
+                    T.s("Take the 5-minute resting test, so today matches how you recovered"), 13, 0xFF4F8EF7);
             test.setPadding(0, Ui.dp(this, 8), 0, Ui.dp(this, 4));
-            test.setOnClickListener(v -> startActivity(new Intent(this, FitnessTestActivity.class)));
+            test.setOnClickListener(v -> startActivity(new Intent(this,
+                    FitnessTestActivity.class)));
             coachCard.addView(test);
         }
     }
@@ -624,7 +639,7 @@ public class MainActivity extends Activity implements HrManager.Listener, Record
         LinearLayout chips = new LinearLayout(this);
         for (int i = 0; i < options.length; i++) {
             final int value = i + 1;
-            TextView chip = Ui.chip(this, options[i]);
+            TextView chip = Ui.chip(this, T.s(options[i]));
             chip.setTextSize(14);
             chip.setSelected(chosen == value);
             chip.setOnClickListener(v -> {
@@ -759,12 +774,12 @@ public class MainActivity extends Activity implements HrManager.Listener, Record
     private void toggle() {
         if (hr.isActive()) {
             if (recorder.isRecording()) {
-                Toast.makeText(this, "Finish the session first", Toast.LENGTH_SHORT).show();
+                Toast.makeText(this, T.s("Finish the session first"), Toast.LENGTH_SHORT).show();
                 return;
             }
             hr.stop();
             stopService(new Intent(this, LiveService.class));
-            connectButton.setText("Connect");
+            connectButton.setText(T.s("Connect"));
             // Disconnecting by hand means "leave it off", until Connect is pressed again.
             Prefs.of(this).edit().putBoolean("autoConnect", false).apply();
             return;
@@ -774,7 +789,7 @@ public class MainActivity extends Activity implements HrManager.Listener, Record
         }
         startForegroundService(new Intent(this, LiveService.class));
         hr.start();
-        connectButton.setText("Disconnect");
+        connectButton.setText(T.s("Disconnect"));
         Prefs.of(this).edit().putBoolean("autoConnect", true).apply();
     }
 
@@ -784,7 +799,7 @@ public class MainActivity extends Activity implements HrManager.Listener, Record
                 (BluetoothManager) getSystemService(Context.BLUETOOTH_SERVICE);
         BluetoothAdapter adapter = manager == null ? null : manager.getAdapter();
         if (adapter == null) {
-            Toast.makeText(this, "No Bluetooth on this device", Toast.LENGTH_LONG).show();
+            Toast.makeText(this, T.s("No Bluetooth on this device"), Toast.LENGTH_LONG).show();
             return false;
         }
         if (!hasBluetoothPermissions()) {
@@ -796,7 +811,7 @@ public class MainActivity extends Activity implements HrManager.Listener, Record
                 startActivityForResult(
                         new Intent(BluetoothAdapter.ACTION_REQUEST_ENABLE), enableRequest);
             } catch (Exception e) {
-                Toast.makeText(this, "Turn Bluetooth on first", Toast.LENGTH_LONG).show();
+                Toast.makeText(this, T.s("Turn Bluetooth on first"), Toast.LENGTH_LONG).show();
             }
             return false;
         }
@@ -878,13 +893,14 @@ public class MainActivity extends Activity implements HrManager.Listener, Record
             if (hasBluetoothPermissions()) {
                 autoConnect();
             } else {
-                statusView.setText("Bluetooth permission denied");
+                statusView.setText(T.s("Bluetooth permission denied"));
             }
         } else if (requestCode == REQ_LOCATION) {
             if (checkSelfPermission(Manifest.permission.ACCESS_FINE_LOCATION)
                     != PackageManager.PERMISSION_GRANTED) {
-                Toast.makeText(this, "No location permission: recording heart rate only, "
-                        + "without distance or route", Toast.LENGTH_LONG).show();
+                Toast.makeText(this,
+                        T.s("No location permission: recording heart rate only, without "
+                        + "distance or route"), Toast.LENGTH_LONG).show();
             }
             CoachLogic.Plan plan = coachedStart ? Coach.get(this).todayPlan() : null;
             launch(plan != null ? plan.sport : Prefs.sport(this));
@@ -939,7 +955,7 @@ public class MainActivity extends Activity implements HrManager.Listener, Record
         hr.addListener(this);
         recorder.addListener(this);
         autoConnect();
-        connectButton.setText(hr.isActive() ? "Disconnect" : "Connect");
+        connectButton.setText(hr.isActive() ? T.s("Disconnect") : T.s("Connect"));
         // Catch up with whatever happened while the screen was away.
         statusView.setText(hr.getState());
         showBpm(hr.getBpm(), hr.isAbove() || hr.isBelow());
@@ -978,20 +994,21 @@ public class MainActivity extends Activity implements HrManager.Listener, Record
         int usual = Training.ageHrMax(Prefs.age(this));
         String when = new SimpleDateFormat("d MMM", Locale.getDefault())
                 .format(new Date(Prefs.of(this).getLong("hrMaxSeenAt", 0)));
-        String msg = "A session on " + when + " held " + peak + " bpm for 10 seconds, above "
-                + "the " + now + " your zones and alerts use now. Use " + peak + " as your max "
-                + "heart rate?";
+        String msg = T.f("A session on %s held %s bpm for 10 seconds, above the %s your "
+                        + "zones and alerts use now. Use %s as your max heart rate?", when, peak,
+                        now, peak);
         if (peak > usual + 15) {
-            msg += "\n\nThat is well above the usual for your age (" + usual + "). A dry strap, "
-                    + "a synthetic shirt or static can make a strap read high: only use it if "
-                    + "you really went all out.";
+            msg += T.f("\n\nThat is well above the usual for your age (%s). A dry strap, a "
+                        + "synthetic shirt or static can make a strap read high: only use it "
+                        + "if you really went all out.", usual);
         }
         asking = true;
         new android.app.AlertDialog.Builder(this)
-                .setTitle("New max heart rate?")
+                .setTitle(T.s("New max heart rate?"))
                 .setMessage(msg)
-                .setPositiveButton("Use " + peak, (d, w) -> Prefs.decideHrMax(this, peak, true))
-                .setNegativeButton("Not a real max",
+                .setPositiveButton(T.f("Use %s", peak), (d, w) -> Prefs.decideHrMax(this, peak,
+                true))
+                .setNegativeButton(T.s("Not a real max"),
                         (d, w) -> Prefs.decideHrMax(this, peak, false))
                 .setOnDismissListener(d -> {
                     asking = false;
@@ -1034,7 +1051,8 @@ public class MainActivity extends Activity implements HrManager.Listener, Record
             long week = Training.weekStartDay(s.id, zone);
             if (week != shownWeek) {
                 shownWeek = week;
-                sessionsList.addView(weekHeader(Training.weekLabel(week, now, zone), weeks.get(week)));
+                sessionsList.addView(weekHeader(Training.weekLabel(week, now, zone),
+                        weeks.get(week)));
             }
             LinearLayout row = new LinearLayout(this);
             row.setOrientation(LinearLayout.HORIZONTAL);
@@ -1048,11 +1066,11 @@ public class MainActivity extends Activity implements HrManager.Listener, Record
 
             LinearLayout left = new LinearLayout(this);
             left.setOrientation(LinearLayout.VERTICAL);
-            left.addView(Ui.bold(Ui.text(this, s.sport, 17, Ui.TEXT)));
+            left.addView(Ui.bold(Ui.text(this, T.s(s.sport), 17, Ui.TEXT)));
             left.addView(Ui.text(this, when.format(new Date(s.id)), 13, Ui.TEXT2));
             if (!s.planTitle.isEmpty()) {
-                left.addView(Ui.text(this, "Coached" + (s.targetPct >= 0
-                        ? " \u00b7 " + s.targetPct + "% in target" : ""), 12, 0xFF4F8EF7));
+                left.addView(Ui.text(this, T.f("Coached%s", s.targetPct >= 0
+                        ? T.f(" \u00b7 %s%% in target", s.targetPct) : ""), 12, 0xFF4F8EF7));
             }
             row.addView(left, new LinearLayout.LayoutParams(0,
                     ViewGroup.LayoutParams.WRAP_CONTENT, 1));
@@ -1063,7 +1081,7 @@ public class MainActivity extends Activity implements HrManager.Listener, Record
             right.addView(Ui.bold(Ui.text(this, Training.duration(s.activeMs), 17, Ui.TEXT)));
             StringBuilder sub = new StringBuilder();
             if (s.gps && s.distanceM > 0) {
-                sub.append(Training.km(s.distanceM)).append(" km  ");
+                sub.append(Training.km(s.distanceM)).append(T.s(" km  "));
             }
             if (s.avgHr > 0) {
                 sub.append("\u2665 ").append(s.avgHr);
@@ -1085,9 +1103,9 @@ public class MainActivity extends Activity implements HrManager.Listener, Record
         h.setPadding(0, Ui.dp(this, 16), 0, 0);
         TextView left = label(name.toUpperCase(Locale.getDefault()));
         h.addView(left, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1));
-        h.addView(Ui.text(this, (total[2] > 0 ? Training.km(total[2]) + " km \u00b7 " : "")
+        h.addView(Ui.text(this, (total[2] > 0 ? T.f("%s km \u00b7 ", Training.km(total[2])) : "")
                 + Training.duration(total[1]).replaceFirst(":\\d\\d$", "") + " \u00b7 " + total[0]
-                + (total[0] == 1 ? " session" : " sessions"), 13, Ui.TEXT2));
+                + (total[0] == 1 ? T.s(" session") : T.s(" sessions")), 13, Ui.TEXT2));
         return h;
     }
 
@@ -1105,9 +1123,10 @@ public class MainActivity extends Activity implements HrManager.Listener, Record
         freeStart.setVisibility(planOnly ? View.GONE : View.VISIBLE);
         freeLink.setVisibility(planOnly ? View.VISIBLE : View.GONE);
         if (recorder.isRecording()) {
-            startButton.setText(recorder.getSession().sport + " in progress \u2014 open");
+            startButton.setText(T.f("%s in progress \u2014 open",
+                    T.s(recorder.getSession().sport)));
         } else {
-            startButton.setText("Start");
+            startButton.setText(T.s("Start"));
         }
     }
 
@@ -1119,7 +1138,7 @@ public class MainActivity extends Activity implements HrManager.Listener, Record
         }
         int battery = hr.getBattery();
         if (battery >= 0) {
-            s.append(s.length() > 0 ? "\n" : "").append("Battery ").append(battery).append('%');
+            s.append(s.length() > 0 ? "\n" : "").append(T.s("Battery ")).append(T.pct(battery));
         }
         sensorView.setText(s);
         Ui.show(contactView, hr.isConnected() && !hr.hasContact());
@@ -1138,14 +1157,14 @@ public class MainActivity extends Activity implements HrManager.Listener, Record
             boolean below = hr.isBelow();
             showBpm(bpm, above || below);
             if (above && bpm > hr.getThreshold()) {
-                statusView.setText("Over " + hr.getThreshold() + " \u2014 ease off");
+                statusView.setText(T.f("Over %s \u2014 ease off", hr.getThreshold()));
             } else if (above) {
                 // latched by hysteresis: below the limit but not yet clear
-                statusView.setText("Easing \u2014 below " + hr.getClearBelow() + " to clear");
+                statusView.setText(T.f("Easing \u2014 below %s to clear", hr.getClearBelow()));
             } else if (below) {
-                statusView.setText("Under " + hr.getLowLimit() + " \u2014 pick it up");
+                statusView.setText(T.f("Under %s \u2014 pick it up", hr.getLowLimit()));
             } else {
-                statusView.setText("Live");
+                statusView.setText(T.s("Live"));
             }
         });
     }
@@ -1157,8 +1176,8 @@ public class MainActivity extends Activity implements HrManager.Listener, Record
         bpmView.setTextColor(alarming ? 0xFFFF453A : zone > 0 ? Ui.ZONE_COLORS[zone] : Ui.TEXT);
         if (bpm > 0) {
             zoneView.setText(zone > 0
-                    ? "Zone " + zone + " \u00b7 " + Training.percentOfMax(bpm, hrMax) + "%"
-                    : Training.percentOfMax(bpm, hrMax) + "% of max");
+                    ? T.f("Zone %s \u00b7 %s%%", zone, Training.percentOfMax(bpm, hrMax))
+                    : T.f("%s%% of max", Training.percentOfMax(bpm, hrMax)));
         } else {
             zoneView.setText("bpm");
         }
@@ -1167,7 +1186,7 @@ public class MainActivity extends Activity implements HrManager.Listener, Record
     @Override
     public void onConnected(boolean connected) {
         runOnUiThread(() -> {
-            connectButton.setText(hr.isActive() ? "Disconnect" : "Connect");
+            connectButton.setText(hr.isActive() ? T.s("Disconnect") : T.s("Connect"));
             if (!connected) {
                 showBpm(-1, false);
             }

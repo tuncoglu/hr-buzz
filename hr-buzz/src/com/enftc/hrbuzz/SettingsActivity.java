@@ -68,21 +68,21 @@ public class SettingsActivity extends Activity {
         int pad = Ui.dp(this, 20);
         root.setPadding(pad, Ui.dp(this, 12), pad, Ui.dp(this, 28));
         scroll.addView(root);
-        root.addView(Ui.bold(Ui.text(this, "Settings", 26, Ui.TEXT)));
+        root.addView(Ui.bold(Ui.text(this, T.s("Settings"), 26, Ui.TEXT)));
 
         // ---- profile
-        section(root, "You");
+        section(root, T.s("You"));
         LinearLayout profile = card(root);
-        hint(profile, "Used for heart rate zones and calories. Nothing leaves the phone.");
-        number(profile, "Age", prefs.getInt("age", 40), "years", v -> {
+        hint(profile, T.s("Used for heart rate zones and calories. Nothing leaves the phone."));
+        number(profile, T.s("Age"), prefs.getInt("age", 40), T.s("years"), v -> {
             if (v >= 10 && v <= 100) {
                 prefs.edit().putInt("age", v).apply();
                 refreshProfile();
             }
         });
-        LinearLayout sexRow = row(profile, "Sex");
+        LinearLayout sexRow = row(profile, T.s("Sex"));
         LinearLayout sex = new LinearLayout(this);
-        String[] sexes = {"Male", "Female"};
+        String[] sexes = {T.s("Male"), T.s("Female")};
         for (int i = 0; i < 2; i++) {
             final boolean male = i == 0;
             TextView chip = Ui.chip(this, sexes[i]);
@@ -94,22 +94,23 @@ public class SettingsActivity extends Activity {
         }
         Ui.select(sex, Prefs.male(this) ? 0 : 1);
         sexRow.addView(sex);
-        number(profile, "Weight", prefs.getInt("weight", 75), "kg", v -> {
+        number(profile, T.s("Weight"), prefs.getInt("weight", 75), "kg", v -> {
             if (v >= 30 && v <= 250) {
                 prefs.edit().putInt("weight", v).apply();
             }
         });
 
         // Max heart rate: Auto (from sessions) or entered.
-        hrMaxValue = valueRow(profile, "Max heart rate");
-        sourceChips(profile, new String[]{"Auto", "My own"}, Prefs.hrMaxAuto(this) ? 0 : 1, i -> {
+        hrMaxValue = valueRow(profile, T.s("Max heart rate"));
+        sourceChips(profile, new String[]{T.s("Auto"), T.s("My own")}, Prefs.hrMaxAuto(this) ? 0
+                : 1, i -> {
             prefs.edit().putBoolean("hrMaxAuto", i == 0).apply();
             refreshProfile();
         });
         hrMaxRow = new LinearLayout(this);
         hrMaxRow.setOrientation(LinearLayout.VERTICAL);
         profile.addView(hrMaxRow);
-        hrMaxInput = number(hrMaxRow, "Your max", Prefs.hrMaxSetting(this), "bpm", v -> {
+        hrMaxInput = number(hrMaxRow, T.s("Your max"), Prefs.hrMaxSetting(this), "bpm", v -> {
             if (v == 0 || (v >= 120 && v <= 230)) {
                 prefs.edit().putInt("hrMax", v).apply();
                 refreshProfile();
@@ -120,8 +121,8 @@ public class SettingsActivity extends Activity {
         profile.addView(hrMaxSource);
 
         // Resting heart rate: from fitness tests or entered.
-        restValue = valueRow(profile, "Resting heart rate");
-        sourceChips(profile, new String[]{"From fitness tests", "My own"},
+        restValue = valueRow(profile, T.s("Resting heart rate"));
+        sourceChips(profile, new String[]{T.s("From fitness tests"), T.s("My own")},
                 Prefs.restHrAuto(this) ? 0 : 1, i -> {
                     prefs.edit().putBoolean("restHrAuto", i == 0).apply();
                     refreshProfile();
@@ -129,7 +130,7 @@ public class SettingsActivity extends Activity {
         restRow = new LinearLayout(this);
         restRow.setOrientation(LinearLayout.VERTICAL);
         profile.addView(restRow);
-        number(restRow, "Your resting", prefs.getInt("restHr", 0), "bpm", v -> {
+        number(restRow, T.s("Your resting"), prefs.getInt("restHr", 0), "bpm", v -> {
             if (v == 0 || (v >= 30 && v <= 120)) {
                 prefs.edit().putInt("restHr", v).apply();
                 refreshProfile();
@@ -139,7 +140,7 @@ public class SettingsActivity extends Activity {
         restSource.setPadding(0, Ui.dp(this, 4), 0, 0);
         profile.addView(restSource);
 
-        section(root, "Heart rate zones");
+        section(root, T.s("Heart rate zones"));
         zonesText = Ui.text(this, "", 14, Ui.TEXT);
         zonesText.setTypeface(android.graphics.Typeface.MONOSPACE);
         LinearLayout zonesCard = card(root);
@@ -157,16 +158,16 @@ public class SettingsActivity extends Activity {
         }, "hrmax-scan").start();
 
         // ---- voice
-        section(root, "Voice guidance");
+        section(root, T.s("Voice guidance"));
         LinearLayout voiceCard = card(root);
-        hint(voiceCard, "Speaks time, distance, pace and heart rate zone during a session, "
-                + "and says when you go over or under your alert limits. Music ducks while "
-                + "it talks.");
+        hint(voiceCard, T.s("Speaks time, distance, pace and heart rate zone during a session, "
+                        + "and says when you go over or under your alert limits. Music ducks "
+                        + "while it talks."));
         LinearLayout voice = new LinearLayout(this);
         int current = Prefs.voice(this);
         for (int i = 0; i < VOICE_VALUES.length; i++) {
             final int index = i;
-            TextView chip = Ui.chip(this, VOICE_LABELS[i]);
+            TextView chip = Ui.chip(this, T.s(VOICE_LABELS[i]));
             chip.setOnClickListener(v -> {
                 prefs.edit().putInt("voice", VOICE_VALUES[index]).apply();
                 Ui.select(voice, index);
@@ -177,14 +178,14 @@ public class SettingsActivity extends Activity {
         Ui.fillRow(voice);              // all five in view: a scrolling row hid the last
         voiceCard.addView(voice, rowLp());
 
-        TextView cuesLabel = Ui.text(this, "Workout steps and announcements", 15, Ui.TEXT);
+        TextView cuesLabel = Ui.text(this, T.s("Workout steps and announcements"), 15, Ui.TEXT);
         cuesLabel.setPadding(0, Ui.dp(this, 16), 0, 0);
         voiceCard.addView(cuesLabel);
         LinearLayout cues = new LinearLayout(this);
         int cueNow = Prefs.cue(this);
         for (int i = 0; i < CUE_VALUES.length; i++) {
             final int index = i;
-            TextView chip = Ui.chip(this, CUE_LABELS[i]);
+            TextView chip = Ui.chip(this, T.s(CUE_LABELS[i]));
             chip.setSelected(CUE_VALUES[i] == cueNow);
             chip.setOnClickListener(v -> {
                 prefs.edit().putInt("cue", CUE_VALUES[index]).apply();
@@ -194,15 +195,15 @@ public class SettingsActivity extends Activity {
         }
         Ui.fillRow(cues);
         voiceCard.addView(cues, rowLp());
-        hint(voiceCard, "Buzz only says nothing aloud, so music and audiobooks are never "
-                + "interrupted: a workout step is one long buzz and then one short buzz for "
-                + "each step number, three long ones at the end, and two short ones for an "
-                + "announcement. Alerts always buzz.");
+        hint(voiceCard, T.s("Buzz only says nothing aloud, so music and audiobooks are never "
+                        + "interrupted: a workout step is one long buzz and then one short "
+                        + "buzz for each step number, three long ones at the end, and two "
+                        + "short ones for an announcement. Alerts always buzz."));
 
         // ---- move minutes
-        section(root, "Activity");
+        section(root, T.s("Activity"));
         LinearLayout activity = card(root);
-        LinearLayout moveRow = row(activity, "Health Connect");
+        LinearLayout moveRow = row(activity, T.s("Health Connect"));
         moveSwitch = new Switch(this);
         moveSwitch.setChecked(Prefs.moveOn(this) && HealthSync.granted(this));
         moveSwitch.setOnCheckedChangeListener((b, on) -> setMove(on));
@@ -210,40 +211,42 @@ public class SettingsActivity extends Activity {
         moveStatus = Ui.text(this, "", 15, Ui.TEXT2);
         moveStatus.setPadding(0, Ui.dp(this, 4), 0, Ui.dp(this, 4));
         activity.addView(moveStatus);
-        hint(activity, "Reads steps and workouts from Health Connect (where Google Fit, "
-                + "Fitbit, Pixel Watch and most fitness apps save them) and counts the minutes "
-                + "you were moving, shown on the home screen. If you allow them, it also reads "
-                + "sleep, distance, resting heart rate and HRV from your watch. The coach is "
-                + "told the daily totals, so it knows how active and rested you are between "
-                + "sessions. Read-only; nothing is written back.");
+        hint(activity, T.s("Reads steps and workouts from Health Connect (where Google Fit, "
+                        + "Fitbit, Pixel Watch and most fitness apps save them) and counts "
+                        + "the minutes you were moving, shown on the home screen. If you "
+                        + "allow them, it also reads sleep, distance, resting heart rate and "
+                        + "HRV from your watch. The coach is told the daily totals, so it "
+                        + "knows how active and rested you are between sessions. Read-only; "
+                        + "nothing is written back."));
         if (Prefs.moveOn(this) && HealthSync.granted(this) && HealthSync.missingOptional(this)) {
             Button more = new Button(this, null, 0, R.style.SecondaryButton);
-            more.setText("Allow sleep, distance and heart data");
+            more.setText(T.s("Allow sleep, distance and heart data"));
             more.setAllCaps(false);
             more.setOnClickListener(v -> requestPermissions(HealthSync.PERMISSIONS, REQ_HEALTH));
             activity.addView(more);
         }
         moveManage = new Button(this, null, 0, R.style.SecondaryButton);
-        moveManage.setText("Manage access");
+        moveManage.setText(T.s("Manage access"));
         moveManage.setAllCaps(false);
         moveManage.setOnClickListener(v -> openHealthConnect());
         activity.addView(moveManage);
 
         // ---- training screen
-        section(root, "Training screen");
+        section(root, T.s("Training screen"));
         LinearLayout screen = card(root);
-        toggle(screen, "Keep screen on", "keepScreenOn", Prefs.keepScreenOn(this));
-        toggle(screen, "Hold to pause or finish", "secureButtons", Prefs.secureButtons(this));
-        toggle(screen, "Pause when standing still", "autoPause", Prefs.autoPause(this));
-        hint(screen, "With GPS, a stop of about 8 seconds (a crossing) pauses the session, and "
-                + "moving again resumes it, so time and pace are not dragged down. A pause "
-                + "you made yourself stays until you resume.");
-        toggle(screen, "Detect walking, jogging, running and cycling", "autoGait",
+        toggle(screen, T.s("Keep screen on"), "keepScreenOn", Prefs.keepScreenOn(this));
+        toggle(screen, T.s("Hold to pause or finish"), "secureButtons", Prefs.secureButtons(this));
+        toggle(screen, T.s("Pause when standing still"), "autoPause", Prefs.autoPause(this));
+        hint(screen, T.s("With GPS, a stop of about 8 seconds (a crossing) pauses the "
+                        + "session, and moving again resumes it, so time and pace are not "
+                        + "dragged down. A pause you made yourself stays until you resume."));
+        toggle(screen, T.s("Detect walking, jogging, running and cycling"), "autoGait",
                 Prefs.autoGait(this));
-        hint(screen, "From steps, speed and heart rate. In the first minutes it switches the "
-                + "sport if you are clearly doing another one (with an Undo), and it marks walk "
-                + "breaks in a run and jogging in a walk by itself. Your own presses of the button "
-                + "still count. Never in a coached session's sport, never for Gym or Other.");
+        hint(screen, T.s("From steps, speed and heart rate. In the first minutes it switches "
+                        + "the sport if you are clearly doing another one (with an Undo), and "
+                        + "it marks walk breaks in a run and jogging in a walk by itself. "
+                        + "Your own presses of the button still count. Never in a coached "
+                        + "session's sport, never for Gym or Other."));
         LinearLayout line = new LinearLayout(this);
         double now = Prefs.runLineKmh(this);
         for (int i = 0; i < Prefs.RUN_LINE_PACES.length; i++) {
@@ -258,18 +261,20 @@ public class SettingsActivity extends Activity {
             });
             line.addView(chip);
         }
-        hint(screen, "Running starts at this pace per km; slower is jogging. Close to it, heart "
-                + "rate in zone 4 or above counts as running.");
+        hint(screen, T.s("Running starts at this pace per km; slower is jogging. Close to "
+                        + "it, heart rate in zone 4 or above counts as running."));
+        Ui.fillRow(line);
         screen.addView(line, rowLp());
-        hint(screen, "The training screen also shows over the lock screen, so a press of the "
-                + "power button is enough to check it.");
+        hint(screen, T.s("The training screen also shows over the lock screen, so a press of "
+                        + "the power button is enough to check it."));
 
         // ---- alarm sound
-        section(root, "Alarm");
+        section(root, T.s("Alarm"));
         LinearLayout alarm = card(root);
-        hint(alarm, "Alerts play on the alarm volume, so they are heard even with media muted.");
+        hint(alarm, T.s("Alerts play on the alarm volume, so they are heard even with media "
+                        + "muted."));
         LinearLayout style = new LinearLayout(this);
-        String[] styles = {"Calm", "Immediate"};
+        String[] styles = {T.s("Calm"), T.s("Immediate")};
         for (int i = 0; i < styles.length; i++) {
             final boolean calm = i == 0;
             TextView chip = Ui.chip(this, styles[i]);
@@ -282,20 +287,20 @@ public class SettingsActivity extends Activity {
         }
         Ui.fillRow(style);
         alarm.addView(style, rowLp());
-        hint(alarm, "Calm: staying over the limit gets a short buzz after 10 s, the beep after "
-                + "30 s, and then every 10 s; 10 bpm over sounds at once. Immediate: the beep "
-                + "after three readings over, every 5 s.");
-        Button test = button(alarm, "Play test alert");
+        hint(alarm, T.s("Calm: staying over the limit gets a short buzz after 10 s, the "
+                        + "beep after 30 s, and then every 10 s; 10 bpm over sounds at once. "
+                        + "Immediate: the beep after three readings over, every 5 s."));
+        Button test = button(alarm, T.s("Play test alert"));
         test.setOnClickListener(v -> hr.testAlarm());
 
         // ---- strap
-        section(root, "Heart rate sensor");
+        section(root, T.s("Heart rate sensor"));
         LinearLayout strap = card(root);
         strapText = Ui.text(this, "", 15, Ui.TEXT);
         strap.addView(strapText);
-        hint(strap, "HR Buzz remembers the first sensor it connects to and ignores others, "
-                + "so it never picks up somebody else's at the gym or a race.");
-        Button forget = button(strap, "Forget this sensor");
+        hint(strap, T.s("HR Buzz remembers the first sensor it connects to and ignores "
+                        + "others, so it never picks up somebody else's at the gym or a race."));
+        Button forget = button(strap, T.s("Forget this sensor"));
         forget.setOnClickListener(v -> {
             hr.forgetDevice();
             refreshStrap();
@@ -303,16 +308,16 @@ public class SettingsActivity extends Activity {
         refreshStrap();
 
         // ---- battery
-        section(root, "Background");
+        section(root, T.s("Background"));
         LinearLayout bg = card(root);
         batteryButton = button(bg, "");
         batteryButton.setOnClickListener(v -> MainActivity.requestUnrestrictedBattery(this));
 
-        section(root, "About");
-        hint(card(root), "HR Buzz " + version() + ". No account. Sessions stay on the phone "
-                + "until you export them (TCX/GPX from a session's summary). The internet is "
-                + "used only by the coach, when you turn it on: it sends a summary of your "
-                + "training to the AI service whose key you gave it.");
+        section(root, T.s("About"));
+        hint(card(root), T.f("HR Buzz %s. No account. Sessions stay on the phone until you "
+                        + "export them (TCX/GPX from a session's summary). The internet is "
+                        + "used only by the coach, when you turn it on: it sends a summary of "
+                        + "your training to the AI service whose key you gave it.", version()));
 
         setContentView(scroll);
     }
@@ -321,7 +326,7 @@ public class SettingsActivity extends Activity {
     protected void onResume() {
         super.onResume();
         batteryButton.setText(MainActivity.batteryUnrestricted(this)
-                ? "Battery use: unrestricted \u2713" : "Allow unrestricted battery use");
+                ? T.s("Battery use: unrestricted \u2713") : T.s("Allow unrestricted battery use"));
         batteryButton.setEnabled(!MainActivity.batteryUnrestricted(this));
         refreshMove();
     }
@@ -339,7 +344,7 @@ public class SettingsActivity extends Activity {
             moveSwitch.setOnCheckedChangeListener((b, c) -> setMove(c));
         }
         if (!available) {
-            moveStatus.setText("Needs Android 14 or newer");
+            moveStatus.setText(T.s("Needs Android 14 or newer"));
             return;
         }
         if (!on || !granted) {
@@ -372,7 +377,8 @@ public class SettingsActivity extends Activity {
                 // Some phones (seen on a Redmi, Android 16) refuse to open it for an app.
             }
         }
-        Toast.makeText(this, "Open Health Connect in Android's settings to change HR Buzz's access",
+        Toast.makeText(this,
+                T.s("Open Health Connect in Android's settings to change HR Buzz's access"),
                 Toast.LENGTH_LONG).show();
     }
 
@@ -385,7 +391,7 @@ public class SettingsActivity extends Activity {
         }
         if (!HealthSync.available(this)) {
             moveSwitch.setChecked(false);
-            Toast.makeText(this, "Health Connect needs Android 14 or newer", Toast.LENGTH_LONG)
+            Toast.makeText(this, T.s("Health Connect needs Android 14 or newer"), Toast.LENGTH_LONG)
                     .show();
         } else if (HealthSync.granted(this)) {
             prefs.edit().putBoolean("moveOn", true).apply();
@@ -420,40 +426,38 @@ public class SettingsActivity extends Activity {
         String seenOn = seen > 0 ? new SimpleDateFormat("d MMM", Locale.getDefault())
                 .format(new Date(prefs.getLong("hrMaxSeenAt", 0))) : "";
         boolean maxAuto = Prefs.hrMaxAuto(this);
-        hrMaxValue.setText(Prefs.hrMax(this) + " bpm");
+        hrMaxValue.setText(T.f("%s bpm", Prefs.hrMax(this)));
         Ui.show(hrMaxRow, !maxAuto);
         hrMaxInput.setHint(String.valueOf(estimate));
         if (!maxAuto) {
-            hrMaxSource.setText("Your own number, e.g. from a lab test or an all-out uphill "
-                    + "effort." + (seen > 0 ? " Highest held for 10 s in a session: " + seen
-                    + " (" + seenOn + ")." : "") + (Prefs.hrMaxSetting(this) == 0
-                    ? " Until you enter one: 220 \u2212 age = " + estimate + "." : ""));
+            hrMaxSource.setText(T.f("Your own number, e.g. from a lab test or an all-out uphill "
+                        + "effort.%s%s", seen > 0
+                        ? T.f(" Highest held for 10 s in a session: %s (%s).", seen, seenOn) : "", Prefs.hrMaxSetting(this) == 0
+                    ? T.f(" Until you enter one: 220 \u2212 age = %s.", estimate) : ""));
         } else if (used > estimate) {
-            hrMaxSource.setText("The highest you've held for 10 seconds: " + used + ". If a "
-                    + "session goes higher, you'll be asked before it's used.");
+            hrMaxSource.setText(T.f("The highest you've held for 10 seconds: %s. If a session goes "
+                        + "higher, you'll be asked before it's used.", used));
         } else {
-            hrMaxSource.setText("220 \u2212 age = " + estimate + ", Polar's estimate, until a "
-                    + "session goes higher (held for 10 seconds) and you agree to use it."
-                    + (seen > 0 ? " Your highest so far: " + seen + " (" + seenOn + ")." : ""));
+            hrMaxSource.setText(T.f("220 \u2212 age = %s, Polar's estimate, until a session goes higher "
+                        + "(held for 10 seconds) and you agree to use it.%s", estimate, seen > 0
+                        ? T.f(" Your highest so far: %s (%s).", seen, seenOn) : ""));
         }
 
         boolean restAuto = Prefs.restHrAuto(this);
         int rest = Prefs.restHr(this);
-        restValue.setText(rest > 0 ? rest + " bpm" : "--");
+        restValue.setText(rest > 0 ? T.f("%s bpm", rest) : "--");
         Ui.show(restRow, !restAuto);
         if (!restAuto) {
-            restSource.setText("Your own number. Fitness tests are still saved, but don't "
-                    + "change it.");
+            restSource.setText(T.s("Your own number. Fitness tests are still saved, but don't change it."));
         } else if (rest > 0) {
             List<CoachLogic.Test> tests = Prefs.fitnessTests(this);
             CoachLogic.Test last = tests.get(tests.size() - 1);
-            restSource.setText("The middle of your last three fitness tests, so one restless "
-                    + "morning doesn't move it. Latest: " + last.rest + " on "
-                    + new SimpleDateFormat("d MMM", Locale.getDefault()).format(new Date(last.t))
-                    + ".");
+            restSource.setText(T.f("The middle of your last three fitness tests, so one restless "
+                        + "morning doesn't move it. Latest: %s on %s.", last.rest,
+                        new SimpleDateFormat("d MMM", Locale.getDefault()).format(new Date(last.t))));
         } else {
-            restSource.setText("No fitness test in the last 90 days. Do one in the morning "
-                    + "from the home screen and it fills in here.");
+            restSource.setText(T.s("No fitness test in the last 90 days. Do one in the morning from "
+                        + "the home screen and it fills in here."));
         }
         refreshZones();
     }
@@ -484,10 +488,9 @@ public class SettingsActivity extends Activity {
         }
         int bpm = CoachLogic.conversationalBpm(all, now);
         if (bpm == 0) {
-            return "Talk test: " + (answered == 0 ? "not answered yet" : "answered on " + answered
-                    + (answered == 1 ? " session" : " sessions")) + ". After three sessions in "
-                    + "which you could talk in full sentences, this shows what that says about "
-                    + "your zones.";
+            return T.f("Talk test: %s. After three sessions in which you could talk in "
+                        + "full sentences, this shows what that says about your zones.",
+                        answered == 0 ? T.s("not answered yet") : T.f("answered on %s%s", answered, answered == 1 ? T.s(" session") : T.s(" sessions")));
         }
         CoachLogic.Step easy = new CoachLogic.Step();
         easy.zoneLow = 1;
@@ -496,41 +499,47 @@ public class SettingsActivity extends Activity {
         int ceiling = Prefs.alertAbove(this);
         int with = CoachLogic.stepLimits(easy, hrMax, ceiling, bpm)[0];
         int without = CoachLogic.stepLimits(easy, hrMax, ceiling)[0];
-        String line = "Talk test: you could talk in full sentences at an average of up to " + bpm
-                + " bpm (" + CoachLogic.conversationalSessions(all, now) + " sessions). ";
+        String line = T.f("Talk test: you could talk in full sentences at an average of up to "
+                        + "%s bpm (%s sessions). ", bpm, CoachLogic.conversationalSessions(all,
+                        now));
         return line + (with > without
-                ? "That is above your zone 2, so easy coached steps beep above " + with
-                + " instead of " + without + ". Your zones stay as they are."
-                : "That fits your zones.");
+                ? T.f("That is above your zone 2, so easy coached steps beep above %s "
+                        + "instead of %s. Your zones stay as they are.", with, without)
+                : T.s("That fits your zones."));
     }
 
     private void refreshZones() {
         int hrMax = Prefs.hrMax(this);
+        int width = 10;
+        for (int z = 1; z <= 5; z++) {
+            width = Math.max(width, T.s(Training.ZONE_NAMES[z]).length());
+        }
         StringBuilder sb = new StringBuilder();
         for (int z = 5; z >= 1; z--) {
             int lo = Training.zoneFloor(z, hrMax);
             int hi = z == 5 ? hrMax : Training.zoneFloor(z + 1, hrMax) - 1;
-            sb.append(String.format(Locale.ROOT, "Z%d  %-10s %3d\u2013%3d bpm  %3d\u2013%d%%\n",
-                    z, Training.ZONE_NAMES[z], lo, hi, Training.ZONE_PCT[z - 1],
+            sb.append(String.format(Locale.ROOT, "Z%d  %-" + width
+                    + "s %3d\u2013%3d bpm %3d\u2013%d%%\n",
+                    z, T.s(Training.ZONE_NAMES[z]), lo, hi, Training.ZONE_PCT[z - 1],
                     z == 5 ? 100 : Training.ZONE_PCT[z]));
         }
         String source;
         if (!Prefs.hrMaxAuto(this) && Prefs.hrMaxSetting(this) > 0) {
-            source = " (entered)";
+            source = T.s(" (entered)");
         } else if (Prefs.hrMaxAuto(this)
                 && Prefs.hrMaxUsedPeak(this) > Training.ageHrMax(Prefs.age(this))) {
-            source = " (from your sessions)";
+            source = T.s(" (from your sessions)");
         } else {
-            source = " (estimated from age)";
+            source = T.s(" (estimated from age)");
         }
-        sb.append("\nHRmax ").append(hrMax).append(source);
+        sb.append(T.s("\nHRmax ")).append(hrMax).append(source);
         zonesText.setText(sb.toString());
     }
 
     private void refreshStrap() {
         String name = hr.getDeviceName();
-        strapText.setText(name != null ? "Remembered: " + name
-                : "None remembered yet \u2014 the next sensor found will be used");
+        strapText.setText(name != null ? T.f("Remembered: %s", name)
+                : T.s("None remembered yet \u2014 the next sensor found will be used"));
     }
 
     private String version() {

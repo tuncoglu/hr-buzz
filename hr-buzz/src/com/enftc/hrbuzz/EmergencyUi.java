@@ -2,12 +2,10 @@ package com.enftc.hrbuzz;
 
 import android.app.Activity;
 import android.content.ActivityNotFoundException;
-import android.content.Context;
 import android.content.Intent;
 import android.net.Uri;
 import android.os.Handler;
 import android.os.Looper;
-import android.telephony.TelephonyManager;
 import android.text.Editable;
 import android.text.TextWatcher;
 import android.view.View;
@@ -17,8 +15,6 @@ import android.widget.EditText;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 import android.widget.Toast;
-
-import java.util.Locale;
 
 /**
  * The call buttons and warnings that go with {@link Emergency}. A button opens the phone's
@@ -32,29 +28,11 @@ final class EmergencyUi {
     private EmergencyUi() {
     }
 
-    static String phoneLang() {
-        return Locale.getDefault().getLanguage();
-    }
-
-    static Emergency.Flag flag(String text) {
-        return Emergency.flag(text, phoneLang());
-    }
-
-    /**
-     * The country of the mobile network the phone is on, so it is right when travelling; "" with
-     * no network (the number is then 112). Needs no permission and is not the GPS location.
-     */
-    static String country(Context c) {
-        TelephonyManager tm = c.getSystemService(TelephonyManager.class);
-        String iso = tm == null ? null : tm.getNetworkCountryIso();
-        return iso == null ? "" : iso;
-    }
-
     /** "Call 112"; for a crisis, the crisis line first and the emergency number under it. */
     static LinearLayout buttons(Activity a, Emergency.Flag f) {
         LinearLayout col = new LinearLayout(a);
         col.setOrientation(LinearLayout.VERTICAL);
-        String country = country(a);
+        String country = EmergencyPlace.country(a);
         String number = Emergency.number(country);
         boolean crisis = f.kind == Emergency.CRISIS;
         if (crisis) {
@@ -113,7 +91,7 @@ final class EmergencyUi {
         Runnable update = () -> {
             Emergency.Flag worst = null;
             for (EditText box : boxes) {
-                Emergency.Flag f = flag(box.getText().toString());
+                Emergency.Flag f = EmergencyPlace.flag(box.getText().toString());
                 if (f != null && (worst == null || f.kind > worst.kind)) {
                     worst = f;
                 }
@@ -131,8 +109,9 @@ final class EmergencyUi {
             if (!setup || worst.kind != Emergency.SYMPTOM) {
                 slot.addView(buttons(a, worst));
             }
-            TextView t = Ui.text(a, setup ? Emergency.setupWarning(worst, country(a))
-                    : Emergency.warning(worst, country(a)), 15, Ui.TEXT);
+            String country = EmergencyPlace.country(a);
+            TextView t = Ui.text(a, setup ? Emergency.setupWarning(worst, country)
+                    : Emergency.warning(worst, country), 15, Ui.TEXT);
             t.setLineSpacing(0, 1.15f);
             t.setPadding(0, Ui.dp(a, 10), 0, Ui.dp(a, 6));
             slot.addView(t);

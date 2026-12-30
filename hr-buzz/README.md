@@ -27,6 +27,12 @@ What Beat 3.5.13 does, and where it is here:
 | Running Index, Training Benefit, EnergyPointer, fat-burn % | **Not copied**: they are Polar's own unpublished algorithms. Replaced by transparent equivalents: time in zones, Edwards TRIMP training load, and an effort label derived from where the time went |
 | Save HR in the H10's memory | Not done: it needs Polar's proprietary protocol |
 
+## Languages
+
+The phone app is in English and French (2.12): screens, notifications, voice guidance and the coach's own answers. It follows the phone's language, or Android's per-app language setting. The watch app is in English. Medical warnings are separate and come in five languages, see `Emergency.java`.
+
+`T.java` looks up the English text from the code in one table per language (`Fr.java`); anything missing appears in English. Sports, goals and plan reasons are stored and sent to the coach in English, and translated only on screen. To add a language, follow the note at the top of `T.java`; `I18nTest` fails if a text is missing, unused or has the wrong placeholders. The French was written with AI and has not been checked by a native speaker.
+
 ## Beyond Beat
 
 - **Heart rate alarm**, the reason this app exists. By default it is *calm*: staying over the limit gets a short buzz (no sound) after 10 s, the beep and double buzz after 30 s, then every 10 s; 10 bpm over sounds at once, and a dip back under for a few seconds does not restart the clock. *Immediate* (Settings → Alarm) is the old rule: the beep after 3 readings in a row, repeated every 5 s. Either way there is 3 bpm hysteresis so it doesn't chatter. Works with or without a session running. Readings the strap flags as "no skin contact" are ignored. The default limit is 85% of your max heart rate.

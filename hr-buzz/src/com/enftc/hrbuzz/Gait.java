@@ -461,11 +461,11 @@ public final class Gait {
             if (ms[g] < 30000) {
                 continue;
             }
-            String name = g == Gait.CYCLE ? "riding" : Gait.NAMES[g];
+            String name = T.s(g == Gait.CYCLE ? "riding" : Gait.NAMES[g]);
             b.append(b.length() == 0 ? Character.toUpperCase(name.charAt(0)) + name.substring(1)
                     : " \u00b7 " + name).append(' ').append(Training.duration(ms[g]));
             if (m[g] > 0) {
-                b.append(", ").append(Training.km(m[g])).append(" km");
+                b.append(", ").append(Training.km(m[g])).append(T.s(" km"));
             }
         }
         return b.length() == 0 ? null : b.toString();
@@ -478,7 +478,7 @@ public final class Gait {
             if (gaitMs[g] < 30000) {
                 continue;
             }
-            String name = g == Gait.CYCLE ? "riding" : Gait.NAMES[g];
+            String name = T.s(g == Gait.CYCLE ? "riding" : Gait.NAMES[g]);
             b.append(b.length() == 0 ? Character.toUpperCase(name.charAt(0)) + name.substring(1)
                     : " \u00b7 " + name).append(' ').append(Training.duration(gaitMs[g]));
         }

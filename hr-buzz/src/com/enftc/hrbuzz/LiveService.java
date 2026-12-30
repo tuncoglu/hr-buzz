@@ -62,7 +62,7 @@ public class LiveService extends Service implements HrManager.Listener, Recorder
         super.onCreate();
         notificationManager = (NotificationManager) getSystemService(NOTIFICATION_SERVICE);
         NotificationChannel channel = new NotificationChannel(
-                CHANNEL_ID, "Heart rate", NotificationManager.IMPORTANCE_DEFAULT);
+                CHANNEL_ID, T.s("Heart rate"), NotificationManager.IMPORTANCE_DEFAULT);
         channel.setSound(null, null);
         channel.enableVibration(false);
         channel.setShowBadge(false);
@@ -169,63 +169,63 @@ public class LiveService extends Service implements HrManager.Listener, Recorder
             open = TrainingActivity.class;
             SessionStore.Summary s = recorder.getSession();
             Training.Stats st = recorder.getStats();
-            StringBuilder t = new StringBuilder(s.sport);
+            StringBuilder t = new StringBuilder(T.s(s.sport));
             if (recorder.getState() == Recorder.PAUSED) {
-                t.append(" \u00b7 paused");
+                t.append(T.s(" \u00b7 paused"));
             }
             t.append(" \u00b7 ").append(Training.duration(st.activeMs));
             if (s.gps) {
-                t.append(" \u00b7 ").append(Training.km(st.distanceM)).append(" km");
+                t.append(" \u00b7 ").append(Training.km(st.distanceM)).append(T.s(" km"));
             }
             CoachLogic.Plan plan = recorder.getPlan();
             int step = recorder.getStepIndex();
             if (plan != null && step >= 0 && step < plan.steps.size()) {
                 t.append(" \u00b7 ").append(plan.steps.get(step).name).append(' ')
-                        .append(Training.duration(recorder.stepRemainingMs())).append(" left");
+                        .append(Training.duration(recorder.stepRemainingMs())).append(T.s(" left"));
             }
             title = t.toString();
             StringBuilder x = new StringBuilder();
             if (bpm > 0) {
                 int zone = Training.zone(bpm, s.hrMax);
-                x.append(bpm).append(" bpm");
+                x.append(bpm).append(T.s(" bpm"));
                 if (zone > 0) {
                     x.append(" \u00b7 Z").append(zone);
                 }
             } else {
-                x.append("No heart rate");
+                x.append(T.s("No heart rate"));
             }
             if (above) {
-                x.append(" \u2014 over ").append(hr.getThreshold());
+                x.append(T.s(" \u2014 over ")).append(hr.getThreshold());
             } else if (below) {
-                x.append(" \u2014 under ").append(hr.getLowLimit());
+                x.append(T.s(" \u2014 under ")).append(hr.getLowLimit());
             }
             if (s.gps) {
-                x.append(" \u00b7 ").append(Training.pace(st.speed())).append(" /km");
+                x.append(" \u00b7 ").append(Training.pace(st.speed())).append(T.s(" /km"));
             }
             text = x.toString();
             if (recorder.getState() == Recorder.PAUSED) {
-                b.addAction(new Notification.Action.Builder(null, "Resume",
+                b.addAction(new Notification.Action.Builder(null, T.s("Resume"),
                         action(ACTION_RESUME, 2)).build());
             } else {
-                b.addAction(new Notification.Action.Builder(null, "Pause",
+                b.addAction(new Notification.Action.Builder(null, T.s("Pause"),
                         action(ACTION_PAUSE, 3)).build());
             }
             // Ending the session is the one action that needs the phone unlocked: in a pocket
             // or from the lock screen, a stray tap would otherwise cut the workout short.
-            b.addAction(new Notification.Action.Builder(null, "Finish & save",
+            b.addAction(new Notification.Action.Builder(null, T.s("Finish & save"),
                     action(ACTION_FINISH, 4)).setAuthenticationRequired(true).build());
         } else {
             if (bpm <= 0) {
-                title = "Waiting for heart rate";
+                title = T.s("Waiting for heart rate");
                 text = alertText();
             } else if (above) {
-                title = bpm + " bpm \u2014 over " + hr.getThreshold();
-                text = "Ease off";
+                title = T.f("%s bpm \u2014 over %s", bpm, hr.getThreshold());
+                text = T.s("Ease off");
             } else {
-                title = bpm + " bpm";
+                title = T.f("%s bpm", bpm);
                 text = alertText();
             }
-            b.addAction(new Notification.Action.Builder(null, "Stop",
+            b.addAction(new Notification.Action.Builder(null, T.s("Stop"),
                     action(ACTION_STOP, 1)).build());
         }
 
@@ -246,7 +246,7 @@ public class LiveService extends Service implements HrManager.Listener, Recorder
     }
 
     private String alertText() {
-        return hr.alertsOn() ? "Alert above " + hr.getThreshold() + " bpm" : "Alert off";
+        return hr.alertsOn() ? T.f("Alert above %s bpm", hr.getThreshold()) : T.s("Alert off");
     }
 
     private void refresh() {

@@ -138,7 +138,8 @@ public class Coach {
 
     private void saveRemembered(List<String> all) {
         JSONArray a = new JSONArray();
-        for (String t : all.subList(Math.max(0, all.size() - CoachLogic.MAX_REMEMBER), all.size())) {
+        for (String t : all.subList(Math.max(0, all.size() - CoachLogic.MAX_REMEMBER),
+                all.size())) {
             a.put(t);
         }
         prefs.edit().putString("coachRemember", a.toString()).apply();
@@ -284,7 +285,7 @@ public class Coach {
             String message;
             OnDevice.Engine e = OnDevice.engine();
             if (e == null) {
-                message = "This build of HR Buzz has no on-device coach";
+                message = T.s("This build of HR Buzz has no on-device coach");
             } else {
                 try {
                     int status = e.status();
@@ -296,7 +297,7 @@ public class Coach {
                     message = OnDevice.statusLine(status);
                     if (ready) {
                         prefs.edit().putBoolean("coachOnDevice", true).apply();
-                        message = "Using " + serviceLine();
+                        message = T.f("Using %s", serviceLine());
                     }
                 } catch (OnDevice.Failure f) {
                     message = OnDevice.toApi(f).getMessage();
@@ -327,7 +328,7 @@ public class Coach {
     /** "Claude (Anthropic) · claude-sonnet-5-5", or null with no key saved. */
     public String serviceLine() {
         if (usesDevice()) {
-            return "This phone · " + OnDevice.NAME;
+            return T.f("This phone \u00b7 %s", OnDevice.NAME);
         }
         return hasKey() ? provider().label + " · " + model() : null;
     }
@@ -365,7 +366,7 @@ public class Coach {
                     message = serviceLine();
                 } else {
                     state = KEY_REJECTED;
-                    message = "Couldn't store the key on this phone";
+                    message = T.s("Couldn't store the key on this phone");
                 }
             } catch (Llm.ApiException e) {
                 message = e.getMessage();
@@ -423,7 +424,8 @@ public class Coach {
                 return false;
             }
             List<Provider> who = Provider.identify(key);
-            prefs.edit().putString("coachProvider", (who.isEmpty() ? Provider.DEEPSEEK : who.get(0)).id)
+            prefs.edit().putString("coachProvider", (who.isEmpty() ? Provider.DEEPSEEK
+                    : who.get(0)).id)
                     .remove("coachModel").putBoolean("coachOnDevice", false).apply();
             return true;
         } catch (Exception e) {
@@ -630,7 +632,8 @@ public class Coach {
 
     /** A deleted session no longer counts as today's planned one. */
     void sessionDeleted(SessionStore.Summary s) {
-        if (!s.planTitle.isEmpty() && today().equals(CoachLogic.dateOf(s.id, ZoneId.systemDefault()))) {
+        if (!s.planTitle.isEmpty() && today().equals(CoachLogic.dateOf(s.id,
+                ZoneId.systemDefault()))) {
             prefs.edit().remove("coachDone").apply();
         }
     }
@@ -724,8 +727,8 @@ public class Coach {
             }
             if (p == null) {
                 savePlan(current);      // planNow may have stored a not-harder plan
-                error = "Can't make today harder: it is already as hard as the plan allows, "
-                        + "or your resting heart rate says to keep it easy.";
+                error = T.s("Can't make today harder: it is already as hard as the plan allows, "
+                        + "or your resting heart rate says to keep it easy.");
             } else {
                 savePlan(p, "tapped Harder");
             }
@@ -747,7 +750,7 @@ public class Coach {
         }
         String key = key();
         if (key == null && !usesDevice()) {
-            throw new Llm.ApiException(401, "Add your API key in Coach settings");
+            throw new Llm.ApiException(401, T.s("Add your API key in Coach settings"));
         }
         CoachLogic.Settings s = settings();
         List<CoachLogic.SessionInfo> sessions = sessionsWithBreaks();
@@ -756,12 +759,12 @@ public class Coach {
         ZoneId zone = ZoneId.systemDefault();
         Map<String, Object> brief = CoachLogic.brief(s, sessions, tests(), r, storedPlan(),
                 extras(), now, zone);
-        Llm.Request request = new Llm.Request(CoachLogic.SYSTEM,
+        Llm.Request request = new Llm.Request(CoachLogic.system(),
                 CoachLogic.planPrompt(brief, reason), PLAN_TOKENS);
         Map<String, Object> answer = call(key, request);
         CoachLogic.Plan p = CoachLogic.parsePlan(answer, today());
         if (p == null) {
-            throw new Llm.ApiException(0, "The coach's plan could not be read");
+            throw new Llm.ApiException(0, T.s("The coach's plan could not be read"));
         }
         double[] loads = CoachLogic.recentLoads(sessions, now, zone);
         CoachLogic.guard(p, s, r, loads[1], loads[0], Prefs.SPORTS);
@@ -780,13 +783,13 @@ public class Coach {
      */
     private CoachLogic.Plan symptomRest() {
         Emergency.Flag f = CoachLogic.recentRedFlag(sessions(), System.currentTimeMillis(),
-                EmergencyUi.phoneLang());
+                EmergencyPlace.phoneLang());
         if (f == null) {
             return null;
         }
         CoachLogic.Plan p = CoachLogic.restPlan(today(), ("en".equals(f.lang)
                 ? "Your recent session notes mention a symptom. " : "")
-                + Emergency.warning(f, EmergencyUi.country(appContext)) + " "
+                + Emergency.warning(f, EmergencyPlace.country(appContext)) + " "
                 + Emergency.restDay(f));
         savePlan(p, "rest after a symptom in their session notes");
         return p;
@@ -796,13 +799,13 @@ public class Coach {
 
     public void ask(String text, Callback<CoachLogic.Ask> cb) {
         addChat("you", text);
-        Emergency.Flag flag = EmergencyUi.flag(text);
+        Emergency.Flag flag = EmergencyPlace.flag(text);
         if (flag != null) {
             CoachLogic.Ask a = new CoachLogic.Ask();
-            a.reply = (Emergency.warning(flag, EmergencyUi.country(appContext)) + " "
+            a.reply = (Emergency.warning(flag, EmergencyPlace.country(appContext)) + " "
                     + Emergency.restDay(flag)).trim();
             if (flag.kind != Emergency.CRISIS) {
-                a.plan = CoachLogic.restPlan(today(), "Rest after reporting a symptom.");
+                a.plan = CoachLogic.restPlan(today(), T.s("Rest after reporting a symptom."));
                 replacePlan(a.plan, "reported a symptom in the chat");
             }
             addChat("coach", a.reply);
@@ -816,7 +819,7 @@ public class Coach {
             try {
                 String key = key();
                 if (key == null && !usesDevice()) {
-                    throw new Llm.ApiException(401, "Add your API key first");
+                    throw new Llm.ApiException(401, T.s("Add your API key first"));
                 }
                 CoachLogic.Settings s = settings();
                 List<CoachLogic.SessionInfo> sessions = sessionsWithBreaks();
@@ -832,7 +835,7 @@ public class Coach {
                 // A message that may change training gets the reasoning pass; a plain
                 // question gets the quick answer.
                 boolean thinking = CoachLogic.needsThinking(text);
-                Llm.Request request = new Llm.Request(CoachLogic.SYSTEM,
+                Llm.Request request = new Llm.Request(CoachLogic.system(),
                         CoachLogic.askPrompt(brief, history.subList(
                                 Math.max(0, history.size() - CHAT_TURNS), history.size()), text),
                         thinking ? ASK_TOKENS : ASK_FAST_TOKENS, thinking);
@@ -845,7 +848,7 @@ public class Coach {
                 applySettings(a);
                 remember(a.remember);
                 if (a.reply.isEmpty()) {
-                    a.reply = a.plan != null ? "Done \u2014 today's plan is updated." : "OK.";
+                    a.reply = a.plan != null ? T.s("Done \u2014 today's plan is updated.") : "OK.";
                 }
                 addChat("coach", a.reply);
             } catch (Llm.ApiException e) {
@@ -904,7 +907,7 @@ public class Coach {
             try {
                 String key = key();
                 if (key == null && !usesDevice()) {
-                    throw new Llm.ApiException(401, "No API key");
+                    throw new Llm.ApiException(401, T.s("No API key"));
                 }
                 List<CoachLogic.SessionInfo> sessions = sessionsWithBreaks();
                 List<CoachLogic.SessionInfo> history = new ArrayList<>();
@@ -925,7 +928,7 @@ public class Coach {
                         readiness(), null, extras(),
                         System.currentTimeMillis(), ZoneId.systemDefault(), refs);
                 CoachLogic.Plan plan = s.planTitle.isEmpty() ? null : storedPlan();
-                Llm.Request request = new Llm.Request(CoachLogic.SYSTEM,
+                Llm.Request request = new Llm.Request(CoachLogic.system(),
                         CoachLogic.debriefPrompt(brief, self, plan), DEBRIEF_TOKENS);
                 // Stored with the debrief: which sessions its question is about (the phone
                 // works them out from the refs), and whether it had the talk test answer.

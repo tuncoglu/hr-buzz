@@ -16,6 +16,8 @@ javac -d build/test-classes \
     src/com/enftc/hrbuzz/Json.java \
     src/com/enftc/hrbuzz/CoachLogic.java \
     src/com/enftc/hrbuzz/Emergency.java \
+    src/com/enftc/hrbuzz/T.java \
+    src/com/enftc/hrbuzz/Fr.java \
     src/com/enftc/hrbuzz/Provider.java \
     src/com/enftc/hrbuzz/Llm.java \
     src/com/enftc/hrbuzz/OnDevice.java \
@@ -28,6 +30,7 @@ javac -d build/test-classes \
     test/com/enftc/hrbuzz/TrainingTest.java \
     test/com/enftc/hrbuzz/CoachTest.java \
     test/com/enftc/hrbuzz/EmergencyTest.java \
+    test/com/enftc/hrbuzz/I18nTest.java \
     test/com/enftc/hrbuzz/LlmTest.java \
     test/com/enftc/hrbuzz/OnDeviceTest.java \
     test/com/enftc/hrbuzz/ReportsTest.java \
@@ -40,6 +43,7 @@ java -cp build/test-classes com.enftc.hrbuzz.HrLogicTest
 java -cp build/test-classes com.enftc.hrbuzz.TrainingTest
 java -cp build/test-classes com.enftc.hrbuzz.CoachTest
 java -cp build/test-classes com.enftc.hrbuzz.EmergencyTest
+java -cp build/test-classes com.enftc.hrbuzz.I18nTest
 java -cp build/test-classes com.enftc.hrbuzz.LlmTest
 java -cp build/test-classes com.enftc.hrbuzz.OnDeviceTest
 java -cp build/test-classes com.enftc.hrbuzz.ReportsTest

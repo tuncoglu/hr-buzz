@@ -1,6 +1,6 @@
 HR Buzz est une petite application d'entraînement respectueuse de la vie privée, pour les ceintures cardio Bluetooth (Polar H10, H9, Verity Sense, Garmin, Wahoo et autres) et les montres qui diffusent la fréquence cardiaque. Elle bipe et vibre quand votre fréquence cardiaque dépasse une limite que vous fixez, et enregistre vos séances avec GPS, zones cardiaques, calories et guidage vocal. Sans compte, sans publicité, sans statistiques d'usage.
 
-L'application (menus et voix) est en anglais.
+L'application du téléphone (menus, voix et coach) est en français ; celle de la montre est en anglais.
 
 ALARME DE FRÉQUENCE CARDIAQUE
 • Alerte au-dessus d'une limite et, en option, en dessous d'une autre. Le mode calme donne d'abord une courte vibration silencieuse et ne bipe que si vous restez au-dessus ; le mode immédiat bipe tout de suite.

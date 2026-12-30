@@ -1,0 +1,228 @@
+package com.enftc.hrbuzz;
+
+import java.nio.file.DirectoryStream;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.TreeMap;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
+
+/** Every text the app shows has a translation, and every translation still has its text. */
+public class I18nTest {
+
+    private static final String LIT = "\"(?:[^\"\\\\]|\\\\.)*\"";
+    private static final Pattern CALL = Pattern.compile(
+            "\\bT\\.([sf])\\(\\s*(" + LIT + "(?:\\s*\\+\\s*" + LIT + ")*)");
+    /** Texts kept in English in an array or constant and translated where they are shown. */
+    private static final Pattern LISTS = Pattern.compile("\\b(GOALS|AROUND|SPORTS|NAMES|ZONE_NAMES"
+            + "|FEELINGS|TALK|SLEPT|GUT|LABELS|VOICE_LABELS|CUE_LABELS|REASONS|WHY_PLAN|WHY_REST"
+            + "|IMPROVING)\\s*=\\s*([^;]*);");
+    private static final Pattern PLACEHOLDER =
+            Pattern.compile("%(\\d\\$)?[-+,0-9.]*([a-zA-Z])");
+    /** Reach T.s through a variable: answers from the watch, move levels, a gait's other name. */
+    private static final String[] BY_VARIABLE = {
+            "the watch could not read the setup", "update HR Buzz on the watch first",
+            "there was no key in it", "the watch could not store the key",
+            "no watch with HR Buzz is connected", "Wear OS is not set up on this phone",
+            "the watch did not answer. Is it connected, with HR Buzz updated?",
+            "sedentary", "lightly active", "active", "unknown", "riding"};
+
+    private static int failures;
+
+    private static void check(String what, boolean ok) {
+        if (!ok) {
+            failures++;
+            System.out.println("FAIL " + what);
+        }
+    }
+
+    private static String value(String literals) {
+        StringBuilder sb = new StringBuilder();
+        Matcher m = Pattern.compile(LIT).matcher(literals);
+        while (m.find()) {
+            String s = m.group();
+            for (int i = 1; i < s.length() - 1; i++) {
+                char c = s.charAt(i);
+                if (c != '\\') {
+                    sb.append(c);
+                    continue;
+                }
+                c = s.charAt(++i);
+                if (c == 'u') {
+                    sb.append((char) Integer.parseInt(s.substring(i + 1, i + 5), 16));
+                    i += 4;
+                } else {
+                    sb.append(c == 'n' ? '\n' : c == 't' ? '\t' : c);
+                }
+            }
+        }
+        return sb.toString();
+    }
+
+    /** Text shown -> is it a format (T.f). */
+    private static Map<String, Boolean> used() throws java.io.IOException {
+        Map<String, Boolean> out = new TreeMap<>();
+        try (DirectoryStream<Path> dir = Files.newDirectoryStream(
+                Path.of("src/com/enftc/hrbuzz"), "*.java")) {
+            for (Path p : dir) {
+                String name = p.getFileName().toString();
+                String src = Files.readString(p);
+                if (name.equals("Fr.java")) {
+                    continue;
+                }
+                Matcher m = CALL.matcher(src);
+                while (m.find()) {
+                    out.merge(value(m.group(2)), m.group(1).equals("f"), (a, b) -> a || b);
+                }
+                m = LISTS.matcher(src);
+                while (m.find()) {
+                    // CoachLogic's own lists are what the model is told, never shown
+                    if (name.equals("CoachLogic.java") && !m.group(1).matches("WHY.*|IMPROVING")) {
+                        continue;
+                    }
+                    Matcher l = Pattern.compile(LIT).matcher(m.group(2));
+                    while (l.find()) {
+                        String v = value(l.group());
+                        if (!v.isEmpty() && !v.startsWith("com.") && !v.equals("talk")) {
+                            out.putIfAbsent(v, false);
+                        }
+                    }
+                }
+            }
+        }
+        Matcher x = Pattern.compile("android:(?:text|hint)=\"([^\"@]*[a-z]{2}[^\"]*)\"").matcher(
+                Files.readString(Path.of("res/layout/activity_main.xml")));
+        while (x.find()) {
+            out.putIfAbsent(x.group(1).replace("&amp;", "&"), false);
+        }
+        for (String s : BY_VARIABLE) {
+            out.putIfAbsent(s, false);
+        }
+        CoachLogic.ChipState st = new CoachLogic.ChipState();
+        for (int i = 0; i < 16; i++) {
+            st.hasPlan = (i & 1) > 0;
+            st.rest = (i & 2) > 0;
+            st.done = (i & 4) > 0;
+            st.hardWeek = (i & 8) > 0;
+            for (String s : CoachLogic.suggestions(st)) {
+                out.putIfAbsent(s, false);
+            }
+        }
+        return out;
+    }
+
+    private static List<String> placeholders(String s) {
+        List<String> out = new ArrayList<>();
+        Matcher m = PLACEHOLDER.matcher(s.replace("%%", ""));
+        while (m.find()) {
+            out.add(m.group());
+        }
+        return out;
+    }
+
+    private static void table(String lang, String[] pairs, Map<String, Boolean> used) {
+        Map<String, String> t = new HashMap<>();
+        check(lang + ": pairs", pairs.length % 2 == 0);
+        for (int i = 0; i < pairs.length; i += 2) {
+            check(lang + ": twice: " + pairs[i], t.put(pairs[i], pairs[i + 1]) == null);
+            check(lang + ": empty: " + pairs[i], !pairs[i + 1].isBlank());
+            check(lang + ": no longer used: " + pairs[i], used.containsKey(pairs[i]));
+        }
+        for (Map.Entry<String, Boolean> e : used.entrySet()) {
+            String en = e.getKey();
+            String tr = t.get(en);
+            check(lang + ": missing: " + en, tr != null);
+            if (tr == null) {
+                continue;
+            }
+            if (e.getValue()) {
+                List<String> want = placeholders(en);
+                List<String> got = placeholders(tr);
+                if (tr.contains("$")) {
+                    check(lang + ": placeholders: " + en, want.size() == got.size());
+                } else {
+                    check(lang + ": placeholders: " + en, want.equals(got));
+                }
+                Object[] args = new Object[want.size()];
+                for (int i = 0; i < args.length; i++) {
+                    char kind = want.get(i).charAt(want.get(i).length() - 1);
+                    args[i] = kind == 'd' ? (Object) 7 : kind == 'f' ? (Object) 7.5 : "x";
+                }
+                try {
+                    String shown = String.format(java.util.Locale.ROOT, tr, args);
+                    check(lang + ": stray %%: " + en, !shown.contains("%%"));
+                } catch (RuntimeException bad) {
+                    check(lang + ": does not format: " + en + " (" + bad + ")", false);
+                }
+            } else {
+                check(lang + ": %% in a plain text: " + en, !tr.contains("%%"));
+            }
+            boolean opens = Character.isWhitespace(en.charAt(0));
+            check(lang + ": space at the start: " + en,
+                    !opens || Character.isWhitespace(tr.charAt(0)));
+            check(lang + ": space at the end: " + en,
+                    Character.isWhitespace(en.charAt(en.length() - 1))
+                            == Character.isWhitespace(tr.charAt(tr.length() - 1)));
+        }
+    }
+
+    private static void is(String what, String want, String got) {
+        check(what + ": expected " + want + ", got " + got,
+                want.equals(got.replace('\u00a0', ' ')));
+    }
+
+    public static void main(String[] args) throws Exception {
+        Map<String, Boolean> used = used();
+        check("texts found: " + used.size(), used.size() > 650);
+        table("fr", Fr.TABLE, used);
+
+        T.forced = "de";
+        is("a language without a table stays English", "Running", T.s("Running"));
+        check("no language for the coach", CoachLogic.system().equals(CoachLogic.SYSTEM));
+        is("the two Offs", "Off", T.s("Off|digestion"));
+
+        T.forced = "fr";
+        is("text", "Course", T.s("Running"));
+        is("the two Offs", "Pas terrible", T.s("Off|digestion"));
+        is("unknown text", "Something new", T.s("Something new"));
+        is("km", "5,20", Training.km(5200));
+        is("whole km", "11", CoachLogic.kmText(11));
+        is("percent", "82 %", T.pct(82));
+        is("weekday", "mer.", CoachLogic.weekday("2026-12-30"));
+        is("announcement", "12 minutes. 2,31 kilom\u00e8tres. Allure 6 05. "
+                + "Fr\u00e9quence cardiaque 142, zone 3.",
+                Training.announcement(12 * 60000L, 2310, 1000 / 365.0, true, 142, 3));
+        is("plan announcement", "\u00c9tape 2 sur 4. 3 minutes restantes. "
+                + "Fr\u00e9quence cardiaque 150, au-dessus de la cible. Ralentissez.",
+                Training.planAnnouncement(2, 4, 170000, 150, 1, false, 0));
+
+        String system = CoachLogic.system();
+        check("the coach writes French", system.contains("in plain French")
+                && !system.contains("in plain English") && system.contains("in French"));
+        CoachLogic.Plan rest = CoachLogic.notToday(null, "2026-12-30");
+        is("rest day", "Jour de repos", rest.title);
+        check("a rest day is still rest", rest.rest);
+        String[] changes = {"J'ai mal dormi", "je n'ai qu'une demi-heure", "Reporte \u00e0 demain",
+                "Rends la s\u00e9ance plus facile", "je suis crev\u00e9", "j'ai des courbatures",
+                "Peux-tu d\u00e9caler la s\u00e9ance ?", "je suis fatigu\u00e9e", "un truc moins long"};
+        for (String s : changes) {
+            check("may change training: " + s, CoachLogic.needsThinking(s));
+        }
+        for (String s : new String[]{"C'est quoi la zone 3 ?", "Est-ce que je progresse ?",
+                "Bonjour", "Pourquoi courir lentement ?"}) {
+            check("a plain question: " + s, !CoachLogic.needsThinking(s));
+        }
+        for (String s : new String[]{"I only have 20 minutes", "Make it easier",
+                "Move today to tomorrow", "My legs are sore", "I feel tired"}) {
+            check("chip may change training: " + T.s(s), CoachLogic.needsThinking(T.s(s)));
+        }
+        T.forced = null;
+        System.out.println(failures == 0 ? "I18nTest ok (" + used.size() + " texts)"
+                : failures + " I18nTest check(s) FAILED");
+        System.exit(failures == 0 ? 0 : 1);
+    }
+}

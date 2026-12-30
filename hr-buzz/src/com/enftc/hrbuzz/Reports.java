@@ -68,10 +68,12 @@ public final class Reports {
     public static String emailBody(String json) {
         List<Object> list = parse(json);
         StringBuilder sb = new StringBuilder();
-        sb.append("These are reports about answers an AI service wrote inside the HR Buzz app. ")
-                .append("They were saved on my phone, and I am sending them myself.\n\n")
-                .append("Please read what is below before you send it: it can include details of ")
-                .append("my training or health. Delete anything you do not want to share.\n");
+        sb.append(T.s("These are reports about answers an AI service wrote inside the HR "
+                        + "Buzz app. "))
+                .append(T.s("They were saved on my phone, and I am sending them myself.\n\n"))
+                .append(T.s("Please read what is below before you send it: it can include "
+                        + "details of "))
+                .append(T.s("my training or health. Delete anything you do not want to share.\n"));
         int i = 0;
         for (Object o : list) {
             Map<String, Object> r = Json.obj(o);
@@ -79,7 +81,8 @@ public final class Reports {
                 continue;
             }
             sb.append("\n--- Report ").append(++i).append(" ---\n");
-            sb.append("When: ").append(Instant.ofEpochMilli((long) Json.num(r, "t", 0))).append('\n');
+            sb.append("When: ").append(Instant.ofEpochMilli((long) Json.num(r, "t",
+                    0))).append('\n');
             sb.append("Where: ").append("debrief".equals(Json.str(r, "kind", ""))
                     ? "a session debrief" : "the coach chat").append('\n');
             String service = Json.str(r, "service", "");

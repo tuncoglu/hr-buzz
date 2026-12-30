@@ -68,6 +68,8 @@ From 2.4 the Play build is the Gradle one (`ondevice/build.sh release`): it adds
 
 ## Store listing translations
 `listing/<locale>/short.txt` and `full.txt` (fr-FR, de-DE, es-ES, it-IT), sent for review 2026-12-30.
-The app itself is English only, and each translation says so. When `listing/full.txt` changes, update
+The phone app is in English and French (from 2.12); the watch app is English only. The German,
+Spanish and Italian texts say the app is in English, the French one says only the watch app is.
+Put the French text in the Console once 2.12 is live, not before. When `listing/full.txt` changes, update
 these too. The CI service account has no "Manage store presence" permission: listings are edited in
 the Console.

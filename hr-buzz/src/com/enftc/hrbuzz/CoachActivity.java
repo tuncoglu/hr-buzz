@@ -81,7 +81,7 @@ public class CoachActivity extends Activity {
         bar.setBackgroundResource(R.drawable.card);
         bar.setPadding(Ui.dp(this, 16), 0, Ui.dp(this, 6), 0);
         input = new EditText(this);
-        input.setHint("Ask the coach\u2026");
+        input.setHint(T.s("Ask the coach\u2026"));
         input.setTextColor(Ui.TEXT);
         input.setBackground(null);
         input.setTextSize(15);
@@ -98,18 +98,19 @@ public class CoachActivity extends Activity {
         });
         bar.addView(input, new LinearLayout.LayoutParams(0, Ui.dp(this, 52), 1));
         Button mic = new Button(this, null, 0, R.style.SecondaryButton);
-        mic.setText("Speak");
+        mic.setText(T.s("Speak"));
         mic.setAllCaps(false);
         mic.setTextSize(14);
-        mic.setContentDescription("Speak to the coach");
+        mic.setContentDescription(T.s("Speak to the coach"));
         mic.setOnClickListener(v -> listen());
         bar.addView(mic, new LinearLayout.LayoutParams(Ui.dp(this, 76), Ui.dp(this, 44)));
         send = new Button(this, null, 0, R.style.PrimaryButton);
-        send.setText("Send");
+        send.setText(T.s("Send"));
         send.setAllCaps(false);
         send.setTextSize(14);
         send.setOnClickListener(v -> sendTyped());
-        LinearLayout.LayoutParams sl = new LinearLayout.LayoutParams(Ui.dp(this, 70), Ui.dp(this, 44));
+        LinearLayout.LayoutParams sl = new LinearLayout.LayoutParams(Ui.dp(this, 70), Ui.dp(this,
+                44));
         sl.leftMargin = Ui.dp(this, 6);
         bar.addView(send, sl);
         LinearLayout.LayoutParams bl = new LinearLayout.LayoutParams(
@@ -136,19 +137,21 @@ public class CoachActivity extends Activity {
 
         LinearLayout head = new LinearLayout(this);
         head.setGravity(Gravity.CENTER_VERTICAL);
-        head.addView(Ui.bold(Ui.text(this, "Coach", 26, Ui.TEXT)), new LinearLayout.LayoutParams(0,
+        head.addView(Ui.bold(Ui.text(this, T.s("Coach"), 26, Ui.TEXT)),
+                new LinearLayout.LayoutParams(0,
                 ViewGroup.LayoutParams.WRAP_CONTENT, 1));
-        TextView progress = Ui.chip(this, "Progress");
+        TextView progress = Ui.chip(this, T.s("Progress"));
         progress.setOnClickListener(v -> startActivity(new Intent(this, ProgressActivity.class)));
         head.addView(progress);
-        TextView settings = Ui.chip(this, "Settings");
+        TextView settings = Ui.chip(this, T.s("Settings"));
         settings.setOnClickListener(v -> startActivity(new Intent(this, CoachSetupActivity.class)));
         head.addView(settings);
         content.addView(head);
 
         CoachLogic.Readiness r = coach.readiness();
         TextView ready = Ui.text(this, r.level == CoachLogic.Readiness.UNKNOWN
-                ? "Do a fitness test in the morning and the coach will factor in how rested you are."
+                ? T.s("Do a fitness test in the morning and the coach will factor in how "
+                        + "rested you are.")
                 : r.text, 14, r.level == CoachLogic.Readiness.READY ? 0xFF34C759
                 : r.level == CoachLogic.Readiness.UNKNOWN ? Ui.TEXT2 : 0xFFFFC400);
         ready.setPadding(0, Ui.dp(this, 6), 0, 0);
@@ -158,14 +161,14 @@ public class CoachActivity extends Activity {
 
         CoachLogic.Plan plan = coach.todayPlan();
         if (plan != null) {
-            section(plan.rest ? "Today" : "Today's plan");
+            section(plan.rest ? T.s("Today") : T.s("Today's plan"));
             LinearLayout today = card();
             double km = plan.rest ? 0 : coach.estimatedKm(plan);
             today.addView(Ui.bold(Ui.text(this, plan.rest ? plan.title
-                    : plan.title + " \u00b7 " + plan.totalMinutes() + " min", 19, Ui.TEXT)));
+                    : T.f("%s \u00b7 %s min", plan.title, plan.totalMinutes()), 19, Ui.TEXT)));
             if (km > 0) {
-                today.addView(gap(Ui.text(this, "About " + CoachLogic.kmText(km)
-                        + " km at your usual pace", 13, Ui.TEXT2), 2));
+                today.addView(gap(Ui.text(this, T.f("About %s km at your usual pace",
+                        CoachLogic.kmText(km)), 13, Ui.TEXT2), 2));
             }
             if (!plan.message.isEmpty()) {
                 today.addView(gap(Ui.text(this, plan.message, 15, 0xFFC8C8CE), 6));
@@ -186,7 +189,7 @@ public class CoachActivity extends Activity {
             }
         }
         if (plan != null && !plan.week.isEmpty()) {
-            section("Next days");
+            section(T.s("Next days"));
             LinearLayout list = card();
             for (CoachLogic.Day d : plan.week) {
                 LinearLayout row = new LinearLayout(this);
@@ -195,7 +198,8 @@ public class CoachActivity extends Activity {
                 TextView day = Ui.text(this, CoachLogic.weekday(d.date), 13, Ui.TEXT2);
                 day.setMinWidth(Ui.dp(this, 44));
                 row.addView(day);
-                row.addView(Ui.text(this, d.minutes > 0 ? d.title + " \u00b7 " + d.minutes + "\u2032"
+                row.addView(Ui.text(this, d.minutes > 0 ? d.title + " \u00b7 " + d.minutes
+                        + "\u2032"
                         : d.title, 15, Ui.TEXT), new LinearLayout.LayoutParams(0,
                         ViewGroup.LayoutParams.WRAP_CONTENT, 1));
                 if (d.zone > 0) {
@@ -213,14 +217,14 @@ public class CoachActivity extends Activity {
 
         List<String> kept = coach.remembered();
         if (!kept.isEmpty()) {
-            section("What the coach keeps in mind");
+            section(T.s("What the coach keeps in mind"));
             LinearLayout list = card();
             for (String item : kept) {
                 LinearLayout row = new LinearLayout(this);
                 row.setGravity(Gravity.CENTER_VERTICAL);
                 row.addView(Ui.text(this, "\u2022 " + item, 14, 0xFFC8C8CE),
                         new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1));
-                TextView remove = Ui.text(this, "Forget", 13, 0xFF4F8EF7);
+                TextView remove = Ui.text(this, T.s("Forget"), 13, 0xFF4F8EF7);
                 remove.setPadding(Ui.dp(this, 12), Ui.dp(this, 8), 0, Ui.dp(this, 8));
                 remove.setOnClickListener(v -> {
                     coach.forgetItem(item);
@@ -229,17 +233,18 @@ public class CoachActivity extends Activity {
                 row.addView(remove);
                 list.addView(row);
             }
-            list.addView(gap(Ui.text(this, "Picked up from your messages and sent with every "
-                    + "plan.", 12, Ui.TEXT3), 6));
+            list.addView(gap(Ui.text(this,
+                    T.s("Picked up from your messages and sent with every plan."), 12, Ui.TEXT3), 6));
         }
 
-        section("Conversation");
+        section(T.s("Conversation"));
         String today = CoachLogic.dateOf(System.currentTimeMillis(),
                 java.time.ZoneId.systemDefault());
         List<String[]> chat = coach.chat();
         if (chat.isEmpty()) {
-            content.addView(gap(Ui.text(this, "Ask anything, or tap a suggestion below: "
-                    + "\u201cI only have 20 minutes\u201d changes today's plan for you.", 14,
+            content.addView(gap(Ui.text(this,
+                    T.s("Ask anything, or tap a suggestion below: \u201cI only have 20 minutes\u201d "
+                        + "changes today's plan for you."), 14,
                     Ui.TEXT2), 6));
         }
         String lastQuestion = "";
@@ -252,7 +257,7 @@ public class CoachActivity extends Activity {
                 lastQuestion = turn[1];
                 // The call button stays above the warning until the conversation moves on.
                 Emergency.Flag flag = i >= chat.size() - 2 && today.equals(turn[2])
-                        ? EmergencyUi.flag(turn[1]) : null;
+                        ? EmergencyPlace.flag(turn[1]) : null;
                 if (flag != null) {
                     call = EmergencyUi.buttons(this, flag);
                     content.addView(call);
@@ -265,7 +270,7 @@ public class CoachActivity extends Activity {
             content.addView(updatedCard(plan));
         }
         if (busy) {
-            content.addView(gap(Ui.text(this, "Coach is thinking\u2026", 14, Ui.TEXT2), 8));
+            content.addView(gap(Ui.text(this, T.s("Coach is thinking\u2026"), 14, Ui.TEXT2), 8));
         }
         if (error != null) {
             content.addView(gap(Ui.text(this, error, 14, 0xFFFF6961), 8));
@@ -295,7 +300,7 @@ public class CoachActivity extends Activity {
         st.hardWeek = CoachLogic.hardWeek(coach.sessions(), System.currentTimeMillis());
         chips.removeAllViews();
         for (String text : CoachLogic.suggestions(st)) {
-            TextView c = Ui.chip(this, text);
+            TextView c = Ui.chip(this, T.s(text));
             c.setTextSize(14);
             c.setMinHeight(Ui.dp(this, 40));
             c.setOnClickListener(v -> onChip(text));
@@ -311,11 +316,11 @@ public class CoachActivity extends Activity {
         if (CoachLogic.IMPROVING.equals(text)) {
             startActivity(new Intent(this, ProgressActivity.class));
         } else if ((CoachLogic.WHY_PLAN.equals(text) || CoachLogic.WHY_REST.equals(text))
-                && coach.explainPlan(text)) {
+                && coach.explainPlan(T.s(text))) {
             error = null;
             render();
         } else {
-            ask(text);
+            ask(T.s(text));
         }
     }
 
@@ -340,15 +345,16 @@ public class CoachActivity extends Activity {
             }
         }
         double[] loads = CoachLogic.recentLoads(sessions, now, java.time.ZoneId.systemDefault());
-        section("Last 7 days");
+        section(T.s("Last 7 days"));
         LinearLayout card = card();
-        Ui.Tile[] t = Ui.grid(this, card, new String[]{"Sessions", "Time", "Load vs week before",
-                "Easy (Z1\u20132)"}, 4, 18);
+        Ui.Tile[] t = Ui.grid(this, card, new String[]{T.s("Sessions"), T.s("Time"),
+                T.s("Load vs week before"),
+                T.s("Easy (Z1\u20132)")}, 4, 18);
         t[0].set(String.valueOf(count));
         t[1].set(Training.duration(ms).replaceFirst(":\\d\\d$", ""));
-        t[2].set(loads[1] > 0 ? String.format(Locale.ROOT, "%+d%%",
-                Math.round((loads[0] - loads[1]) * 100 / loads[1])) : "\u2013");
-        t[3].set(zoned > 0 ? Math.round(easy * 100.0 / zoned) + "%" : "\u2013");
+        t[2].set(loads[1] > 0 ? T.pct(String.format(Locale.ROOT, "%+d",
+                Math.round((loads[0] - loads[1]) * 100 / loads[1]))) : "\u2013");
+        t[3].set(zoned > 0 ? T.pct(Math.round(easy * 100.0 / zoned)) : "\u2013");
         for (Ui.Tile tile : t) {
             tile.label.setTextSize(11);
         }
@@ -356,31 +362,32 @@ public class CoachActivity extends Activity {
 
     private View updatedCard(CoachLogic.Plan plan) {
         LinearLayout c = card();
-        TextView l = Ui.text(this, plan.rest ? "TODAY, UPDATED" : "TODAY'S PLAN, UPDATED", 12, Ui.TEXT2);
+        TextView l = Ui.text(this, plan.rest ? T.s("TODAY, UPDATED") : T.s("TODAY'S PLAN, UPDATED"),
+                12, Ui.TEXT2);
         l.setLetterSpacing(0.08f);
         c.addView(l);
         c.addView(gap(Ui.bold(Ui.text(this, plan.rest ? plan.title
-                : plan.title + " \u00b7 " + plan.totalMinutes() + " min", 19, Ui.TEXT)), 4));
+                : T.f("%s \u00b7 %s min", plan.title, plan.totalMinutes()), 19, Ui.TEXT)), 4));
         for (String a : plan.adjusted) {
             c.addView(gap(Ui.text(this, "\u2022 " + a, 13, 0xFFFFC400), 4));
         }
         LinearLayout buttons = new LinearLayout(this);
         if (!plan.rest) {
             Button start = startButton();
-            start.setText("Start now");
+            start.setText(T.s("Start now"));
             LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, Ui.dp(this, 48), 1);
             lp.rightMargin = Ui.dp(this, 8);
             buttons.addView(start, lp);
         }
         if (undo != null) {
             Button u = new Button(this, null, 0, R.style.SecondaryButton);
-            u.setText("Undo");
+            u.setText(T.s("Undo"));
             u.setAllCaps(false);
             u.setOnClickListener(v -> {
                 coach.replacePlan(undo, "undid the coach chat's change");
                 undo = null;
                 showUpdated = false;
-                Toast.makeText(this, "Back to the previous plan", Toast.LENGTH_SHORT).show();
+                Toast.makeText(this, T.s("Back to the previous plan"), Toast.LENGTH_SHORT).show();
                 render();
             });
             buttons.addView(u, new LinearLayout.LayoutParams(0, Ui.dp(this, 48), 1));
@@ -396,7 +403,7 @@ public class CoachActivity extends Activity {
     /** Starts today's plan: the home screen does the permission prompts and the set-up. */
     private Button startButton() {
         Button start = new Button(this, null, 0, R.style.PrimaryButton);
-        start.setText("Start this session");
+        start.setText(T.s("Start this session"));
         start.setAllCaps(false);
         start.setTextSize(16);
         start.setOnClickListener(v -> startActivity(new Intent(this, MainActivity.class)
@@ -466,11 +473,12 @@ public class CoachActivity extends Activity {
         Intent i = new Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH)
                 .putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL,
                         RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
-                .putExtra(RecognizerIntent.EXTRA_PROMPT, "Talk to the coach");
+                .putExtra(RecognizerIntent.EXTRA_PROMPT, T.s("Talk to the coach"));
         try {
             startActivityForResult(i, REQ_SPEECH);
         } catch (ActivityNotFoundException e) {
-            Toast.makeText(this, "No speech recognition on this phone", Toast.LENGTH_SHORT).show();
+            Toast.makeText(this, T.s("No speech recognition on this phone"),
+                    Toast.LENGTH_SHORT).show();
         }
     }
 

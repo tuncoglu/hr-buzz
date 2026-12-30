@@ -136,12 +136,12 @@ public final class Llm {
                 throw e;
             }
             if (content == null || content.trim().isEmpty()) {
-                last = new ApiException(0, "The coach sent an empty answer");
+                last = new ApiException(0, T.s("The coach sent an empty answer"));
             } else {
                 try {
                     return Json.parseObject(jsonOf(content));
                 } catch (Json.ParseException e) {
-                    last = new ApiException(0, "The coach's answer could not be read");
+                    last = new ApiException(0, T.s("The coach's answer could not be read"));
                 }
             }
             if (++emptyTries >= 2) {
@@ -195,10 +195,10 @@ public final class Llm {
             return content;
         } catch (IOException e) {
             note("failed after " + (System.currentTimeMillis() - t0) + " ms: " + e);
-            throw new ApiException(-1, "Couldn't reach " + provider.shortName()
-                    + " — check your connection");
+            throw new ApiException(-1, T.f("Couldn't reach %s \u2014 check your connection",
+                    provider.shortName()));
         } catch (Json.ParseException | RuntimeException e) {
-            throw new ApiException(0, "Unexpected answer from " + provider.shortName());
+            throw new ApiException(0, T.f("Unexpected answer from %s", provider.shortName()));
         } finally {
             if (c != null) {
                 c.disconnect();
@@ -223,8 +223,9 @@ public final class Llm {
     static Connection connect(String apiKey, String baseOverride) throws ApiException {
         List<Provider> candidates = Provider.identify(apiKey);
         if (candidates.isEmpty()) {
-            throw new ApiException(0, "Couldn't tell which service this key is for. HR Buzz "
-                    + "understands OpenAI (ChatGPT), Claude, Gemini and DeepSeek API keys");
+            throw new ApiException(0,
+                    T.s("Couldn't tell which service this key is for. HR Buzz understands "
+                        + "OpenAI (ChatGPT), Claude, Gemini and DeepSeek API keys"));
         }
         ApiException rejected = null;
         for (Provider p : candidates) {
@@ -232,14 +233,15 @@ public final class Llm {
                 Map<String, Object> models = get(p, baseOverride == null ? p.baseUrl : baseOverride,
                         apiKey);
                 String model = p.pick(p.modelIds(models));
-                note("key recognised as " + p.id + ", model " + (model == null ? "fallback" : model));
+                note("key recognised as " + p.id + ", model " + (model == null ? "fallback"
+                        : model));
                 return new Connection(p, model == null ? p.fallbackModel : model);
             } catch (ApiException e) {
                 if (e.code != 401 && e.code != 403) {
                     throw e;
                 }
-                rejected = rejected == null ? e : new ApiException(401, "None of the services "
-                        + "it could belong to accepted this key (" + names(candidates) + ")");
+                rejected = rejected == null ? e : new ApiException(401,
+                        T.f("None of the services it could belong to accepted this key (%s)", names(candidates)));
             }
         }
         throw rejected;
@@ -272,10 +274,10 @@ public final class Llm {
             }
             return Json.parseObject(text);
         } catch (IOException e) {
-            throw new ApiException(-1, "Couldn't reach " + p.shortName()
-                    + " — check your connection");
+            throw new ApiException(-1, T.f("Couldn't reach %s \u2014 check your connection",
+                    p.shortName()));
         } catch (Json.ParseException | RuntimeException e) {
-            throw new ApiException(0, "Unexpected answer from " + p.shortName());
+            throw new ApiException(0, T.f("Unexpected answer from %s", p.shortName()));
         } finally {
             if (c != null) {
                 c.disconnect();

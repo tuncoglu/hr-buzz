@@ -9,9 +9,9 @@ plugins { id 'com.android.application' }
 // itself; here they are copied in by name, because the rest of ../../src (the phone's screens)
 // does not compile against the watch's resources. A watch file that starts using another
 // phone class fails with "cannot find symbol": add the class here.
-def sharedClasses = ['Coach', 'CoachLogic', 'Export', 'Gait', 'HealthSync', 'HrLogic', 'Import',
-                     'Json', 'Llm', 'Move', 'OnDevice', 'Prefs', 'Provider', 'Reports',
-                     'SessionStore', 'Training', 'WatchLink']
+def sharedClasses = ['Coach', 'CoachLogic', 'Emergency', 'EmergencyPlace', 'Export', 'Gait',
+                     'HealthSync', 'HrLogic', 'Import', 'Json', 'Llm', 'Move', 'OnDevice', 'Prefs', 'Provider', 'Reports',
+                     'SessionStore', 'T', 'Training', 'WatchLink']
 def sharedDir = layout.buildDirectory.dir('shared-src').get().asFile
 
 def syncShared = tasks.register('sharedSources', Sync) {

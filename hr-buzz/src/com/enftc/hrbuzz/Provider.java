@@ -296,15 +296,17 @@ public enum Provider {
     public String refusal(Map<String, Object> resp) {
         switch (this) {
             case ANTHROPIC:
-                return "refusal".equals(resp.get("stop_reason")) ? "declined this request" : null;
+                return "refusal".equals(resp.get("stop_reason")) ? T.s("declined this request")
+                : null;
             case GEMINI: {
                 Map<String, Object> fb = Json.obj(resp.get("promptFeedback"));
                 if (fb != null && fb.get("blockReason") != null) {
-                    return "blocked this request";
+                    return T.s("blocked this request");
                 }
                 List<Object> cands = Json.list(resp.get("candidates"));
-                if (!cands.isEmpty() && "SAFETY".equals(Json.obj(cands.get(0)).get("finishReason"))) {
-                    return "blocked this answer";
+                if (!cands.isEmpty()
+                        && "SAFETY".equals(Json.obj(cands.get(0)).get("finishReason"))) {
+                    return T.s("blocked this answer");
                 }
                 return null;
             }
@@ -315,7 +317,7 @@ public enum Provider {
                 }
                 Map<String, Object> message = Json.obj(Json.obj(choices.get(0)).get("message"));
                 return message != null && message.get("refusal") instanceof String
-                        ? "declined this request" : null;
+                        ? T.s("declined this request") : null;
             }
         }
     }
@@ -380,24 +382,24 @@ public enum Provider {
         String name = shortName();
         String d = detail(body).toLowerCase();
         if (code == 401 || code == 403) {
-            return name + " rejected the API key — check it in Coach settings";
+            return T.f("%s rejected the API key \u2014 check it in Coach settings", name);
         }
         if (code == 402 || d.contains("credit balance") || d.contains("insufficient_quota")
                 || d.contains("exceeded your current quota")) {
-            return "Your " + name + " account is out of credit or over its quota";
+            return T.f("Your %s account is out of credit or over its quota", name);
         }
         if (code == 404) {
-            return name + " does not offer the chosen model to this key";
+            return T.f("%s does not offer the chosen model to this key", name);
         }
         if (code == 429) {
-            return name + " is busy or rate-limiting — try again in a minute";
+            return T.f("%s is busy or rate-limiting \u2014 try again in a minute", name);
         }
         if (code == 400 || code == 422) {
             String detail = detail(body);
-            return name + " refused the request" + (detail.isEmpty() ? "" : ": " + detail);
+            return T.f("%s refused the request%s", name, detail.isEmpty() ? "" : ": " + detail);
         }
-        return code >= 500 ? name + " is having trouble — try again later"
-                : name + " error " + code;
+        return code >= 500 ? T.f("%s is having trouble \u2014 try again later", name)
+                : T.f("%s error %s", name, code);
     }
 
     // ----------------------------------------------------------- choosing a model
@@ -438,12 +440,14 @@ public enum Provider {
             case DEEPSEEK:
                 return fallbackModel;
             case OPENAI:
-                return newest(ids, "gpt-(\\d+(?:\\.\\d+)?)-(?:luna|mini)", "gpt-(\\d+(?:\\.\\d+)?)");
+                return newest(ids, "gpt-(\\d+(?:\\.\\d+)?)-(?:luna|mini)",
+                "gpt-(\\d+(?:\\.\\d+)?)");
             case ANTHROPIC:
                 return newest(ids, "claude-haiku-(\\d+(?:-\\d{1,2})?)",
                         "claude-sonnet-(\\d+(?:-\\d{1,2})?)", "claude-opus-(\\d+(?:-\\d{1,2})?)");
             default:
-                return newest(ids, "gemini-(\\d+(?:\\.\\d+)?)-flash", "gemini-(\\d+(?:\\.\\d+)?)-pro");
+                return newest(ids, "gemini-(\\d+(?:\\.\\d+)?)-flash",
+                "gemini-(\\d+(?:\\.\\d+)?)-pro");
         }
     }
 

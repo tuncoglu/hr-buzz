@@ -58,11 +58,13 @@ public class FitnessTestActivity extends Activity implements HrManager.Listener 
         root.setPadding(pad, Ui.dp(this, 12), pad, Ui.dp(this, 28));
         scroll.addView(root);
 
-        root.addView(Ui.bold(Ui.text(this, "Fitness test", 26, Ui.TEXT)));
-        TextView how = Ui.text(this, "Wear the sensor, lie down somewhere quiet and relax. "
-                + "Stay still and breathe normally for 5 minutes; the phone beeps when it is "
-                + "done.\n\nBest done in the morning, rested, before coffee \u2014 and in the "
-                + "same conditions each time if you want to compare results.", 15, Ui.TEXT2);
+        root.addView(Ui.bold(Ui.text(this, T.s("Fitness test"), 26, Ui.TEXT)));
+        TextView how = Ui.text(this,
+                T.s("Wear the sensor, lie down somewhere quiet and relax. Stay still "
+                        + "and breathe normally for 5 minutes; the phone beeps when it is "
+                        + "done.\n\nBest done in the morning, rested, before coffee \u2014 and in "
+                        + "the same conditions each time if you want to compare results."), 15,
+                        Ui.TEXT2);
         how.setPadding(0, Ui.dp(this, 8), 0, 0);
         root.addView(how);
 
@@ -78,7 +80,7 @@ public class FitnessTestActivity extends Activity implements HrManager.Listener 
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
 
         startButton = new Button(this, null, 0, R.style.PrimaryButton);
-        startButton.setText("Start test");
+        startButton.setText(T.s("Start test"));
         LinearLayout.LayoutParams blp = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, Ui.dp(this, 64));
         blp.topMargin = Ui.dp(this, 20);
@@ -86,7 +88,7 @@ public class FitnessTestActivity extends Activity implements HrManager.Listener 
         startButton.setOnClickListener(v -> {
             if (session.isRunning()) {
                 session.cancel();
-                live.setText("Cancelled");
+                live.setText(T.s("Cancelled"));
             } else {
                 begin();
             }
@@ -101,7 +103,7 @@ public class FitnessTestActivity extends Activity implements HrManager.Listener 
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         tlp.topMargin = Ui.dp(this, 20);
         root.addView(card, tlp);
-        tiles = Ui.grid(this, card, new String[]{"Resting HR\nbpm", "HRV (RMSSD)\nms",
+        tiles = Ui.grid(this, card, new String[]{T.s("Resting HR\nbpm"), T.s("HRV (RMSSD)\nms"),
                 "VO2max\nml/kg/min"}, 3, 30);
         hrvTiles = Ui.grid(this, card, new String[]{"SDNN\nms", "pNN50\n%"}, 2, 30);
         tilesNote = Ui.text(this, "", 13, Ui.TEXT3);
@@ -109,13 +111,14 @@ public class FitnessTestActivity extends Activity implements HrManager.Listener 
         tilesNote.setPadding(0, Ui.dp(this, 6), 0, 0);
         card.addView(tilesNote);
 
-        TextView legend = Ui.text(this, "Resting HR: your average heart rate while still. "
-                + "Lower usually means fitter or more rested.\n"
-                + "RMSSD: how much the time between beats changes from one beat to the next. "
-                + "Higher usually means more recovered.\n"
-                + "SDNN: the overall spread of those times, slower swings included.\n"
-                + "pNN50: how often neighbouring beats differ by more than 50 ms.\n"
-                + "VO2max: a fitness estimate from your max and resting heart rate.",
+        TextView legend = Ui.text(this,
+                T.s("Resting HR: your average heart rate while still. Lower usually "
+                        + "means fitter or more rested.\nRMSSD: how much the time between "
+                        + "beats changes from one beat to the next. Higher usually means more "
+                        + "recovered.\nSDNN: the overall spread of those times, slower swings "
+                        + "included.\npNN50: how often neighbouring beats differ by more than "
+                        + "50 ms.\nVO2max: a fitness estimate from your max and resting heart "
+                        + "rate."),
                 13, Ui.TEXT3);
         legend.setLineSpacing(0, 1.15f);
         legend.setPadding(0, Ui.dp(this, 14), 0, 0);
@@ -130,7 +133,7 @@ public class FitnessTestActivity extends Activity implements HrManager.Listener 
         root.addView(history);
 
         Button about = new Button(this, null, 0, R.style.SecondaryButton);
-        about.setText("About these numbers");
+        about.setText(T.s("About these numbers"));
         about.setOnClickListener(v ->
                 startActivity(new android.content.Intent(this, AboutNumbersActivity.class)));
         LinearLayout.LayoutParams alp = new LinearLayout.LayoutParams(
@@ -151,16 +154,16 @@ public class FitnessTestActivity extends Activity implements HrManager.Listener 
             int left = TEST_SECONDS - elapsed;
             int bpm = hr.getBpm();
             clock.setText(String.format(Locale.ROOT, "%d:%02d", left / 60, left % 60));
-            live.setText((bpm > 0 ? bpm + " bpm" : "No heart rate") + "  \u00b7  "
-                    + (elapsed < SETTLE_SECONDS ? "settling" : "measuring"));
+            live.setText((bpm > 0 ? T.f("%s bpm", bpm) : T.s("No heart rate")) + "  \u00b7  "
+                    + (elapsed < SETTLE_SECONDS ? T.s("settling") : T.s("measuring")));
             showLive(elapsed);
-            startButton.setText("Cancel");
+            startButton.setText(T.s("Cancel"));
             getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
             return;
         }
         getWindow().clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
         boolean finished = session.isFinished();
-        startButton.setText(finished ? "Start again" : "Start test");
+        startButton.setText(finished ? T.s("Start again") : T.s("Start test"));
         clock.setText(finished ? "0:00" : "5:00");
         result.setText(session.resultText());
         showLatest();
@@ -170,8 +173,8 @@ public class FitnessTestActivity extends Activity implements HrManager.Listener 
         showHistory();
         if (finished) {
             live.setText("");
-        } else if (!live.getText().toString().equals("Cancelled")) {
-            live.setText(hr.isConnected() ? hr.getBpm() + " bpm" : hr.getState());
+        } else if (!live.getText().toString().equals(T.s("Cancelled"))) {
+            live.setText(hr.isConnected() ? T.f("%s bpm", hr.getBpm()) : hr.getState());
         }
     }
 
@@ -180,14 +183,15 @@ public class FitnessTestActivity extends Activity implements HrManager.Listener 
         List<CoachLogic.Test> tests = Prefs.fitnessTests(this);
         if (tests.isEmpty()) {
             setTiles(0, 0, 0, 0, -1);
-            tilesNote.setText("No test yet. These fill in as the test runs, from 2:00 in.");
+            tilesNote.setText(T.s("No test yet. These fill in as the test runs, from 2:00 in."));
             return;
         }
         CoachLogic.Test last = tests.get(tests.size() - 1);
         setTiles(last.rest, last.rmssd, Training.vo2maxEstimate(Prefs.hrMax(this), last.rest),
                 last.sdnn, last.pnn50);
-        tilesNote.setText("Your last test, " + new SimpleDateFormat("d MMM", Locale.getDefault())
-                .format(new Date(last.t)) + ".");
+        tilesNote.setText(T.f("Your last test, %s.", new SimpleDateFormat("d MMM",
+                Locale.getDefault())
+                .format(new Date(last.t))));
     }
 
     /** While the test runs: the numbers so far, from the measured part only. */
@@ -195,8 +199,7 @@ public class FitnessTestActivity extends Activity implements HrManager.Listener 
         if (elapsed < SETTLE_SECONDS) {
             setTiles(0, 0, 0, 0, -1);
             int wait = SETTLE_SECONDS - elapsed;
-            tilesNote.setText(String.format(Locale.ROOT,
-                    "Settling: measuring starts in %d:%02d", wait / 60, wait % 60));
+            tilesNote.setText(T.f("Settling: measuring starts in %d:%02d", wait / 60, wait % 60));
             return;
         }
         List<Integer> bpms = session.bpms();
@@ -214,7 +217,7 @@ public class FitnessTestActivity extends Activity implements HrManager.Listener 
         setTiles(rest, enough ? Training.rmssdClean(rrs) : 0,
                 Training.vo2maxEstimate(Prefs.hrMax(this), rest),
                 enough ? Training.sdnn(rrs) : 0, enough ? Training.pnn50(rrs) : -1);
-        tilesNote.setText("So far, from " + clean.size() + " clean beats. Stay still.");
+        tilesNote.setText(T.f("So far, from %s clean beats. Stay still.", clean.size()));
     }
 
     private void setTiles(int rest, double rmssd, double vo2, double sdnn, double pnn50) {
@@ -242,7 +245,7 @@ public class FitnessTestActivity extends Activity implements HrManager.Listener 
 
     private void begin() {
         if (!session.begin()) {
-            live.setText("Connect the sensor first (Connect on the home screen)");
+            live.setText(T.s("Connect the sensor first (Connect on the home screen)"));
             return;
         }
         render();
@@ -256,21 +259,21 @@ public class FitnessTestActivity extends Activity implements HrManager.Listener 
                 return;
             }
             SimpleDateFormat day = new SimpleDateFormat("d MMM yyyy", Locale.getDefault());
-            StringBuilder sb = new StringBuilder("PREVIOUS TESTS\n");
+            StringBuilder sb = new StringBuilder(T.s("PREVIOUS TESTS")).append('\n');
             for (int i = all.length() - 1; i >= Math.max(0, all.length() - 10); i--) {
                 JSONObject o = all.getJSONObject(i);
-                sb.append(day.format(new Date(o.getLong("t")))).append("   rest ")
+                sb.append(day.format(new Date(o.getLong("t")))).append(T.s("   rest "))
                         .append(o.getInt("rest"));
                 if (o.optInt("rmssd") > 0) {
-                    sb.append("   HRV ").append(o.getInt("rmssd"));
+                    sb.append(T.s("   HRV ")).append(o.getInt("rmssd"));
                     if (o.optInt("sdnn") > 0) {
                         sb.append("   SDNN ").append(o.getInt("sdnn"));
                     }
                     if (o.has("pnn50")) {
-                        sb.append("   pNN50 ").append(o.getInt("pnn50")).append('%');
+                        sb.append("   pNN50 ").append(T.pct(o.getInt("pnn50")));
                     }
                 }
-                sb.append("   VO2max ").append(o.getInt("vo2")).append('\n');
+                sb.append(T.s("   VO2max ")).append(o.getInt("vo2")).append('\n');
             }
             history.setText(sb.toString());
         } catch (JSONException e) {
@@ -287,7 +290,7 @@ public class FitnessTestActivity extends Activity implements HrManager.Listener 
     @Override
     public void onBpm(int bpm, boolean above) {
         if (!session.isRunning()) {
-            runOnUiThread(() -> live.setText(bpm + " bpm"));
+            runOnUiThread(() -> live.setText(T.f("%s bpm", bpm)));
         }
     }
 

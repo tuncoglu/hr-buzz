@@ -36,14 +36,15 @@ final class ProfileDialog {
         root.setPadding(pad, Ui.dp(a, 8), pad, 0);
         scroll.addView(root);
 
-        root.addView(Ui.text(a, "Heart rate zones, calories and the default alert are worked "
-                + "out from these. They stay on the phone.", 14, Ui.TEXT2));
-        EditText age = number(a, root, "Age", "years");
-        LinearLayout sexRow = row(a, root, "Sex");
+        root.addView(Ui.text(a,
+                T.s("Heart rate zones, calories and the default alert are worked out "
+                        + "from these. They stay on the phone."), 14, Ui.TEXT2));
+        EditText age = number(a, root, T.s("Age"), T.s("years"));
+        LinearLayout sexRow = row(a, root, T.s("Sex"));
         LinearLayout sex = new LinearLayout(a);
         final boolean[] male = {true};
         final boolean[] sexChosen = {false};
-        String[] sexes = {"Male", "Female"};
+        String[] sexes = {T.s("Male"), T.s("Female")};
         for (int i = 0; i < 2; i++) {
             final int index = i;
             TextView chip = Ui.chip(a, sexes[i]);
@@ -55,11 +56,12 @@ final class ProfileDialog {
             sex.addView(chip);
         }
         sexRow.addView(sex);
-        EditText weight = number(a, root, "Weight", "kg");
-        EditText limit = number(a, root, "Limit from a doctor", "bpm");
-        TextView limitHint = Ui.text(a, "Optional. If you take beta-blockers or have a heart "
-                + "condition, enter the limit your doctor or cardiac rehab team gave you: "
-                + "age-based estimates can be far too high for you.", 13, Ui.TEXT3);
+        EditText weight = number(a, root, T.s("Weight"), "kg");
+        EditText limit = number(a, root, T.s("Limit from a doctor"), "bpm");
+        TextView limitHint = Ui.text(a,
+                T.s("Optional. If you take beta-blockers or have a heart condition, "
+                        + "enter the limit your doctor or cardiac rehab team gave you: "
+                        + "age-based estimates can be far too high for you."), 13, Ui.TEXT3);
         limitHint.setPadding(0, Ui.dp(a, 4), 0, 0);
         root.addView(limitHint);
         TextView error = Ui.text(a, "", 14, 0xFFFF6961);
@@ -68,22 +70,22 @@ final class ProfileDialog {
         root.addView(error);
 
         AlertDialog dialog = new AlertDialog.Builder(a)
-                .setTitle("About you")
+                .setTitle(T.s("About you"))
                 .setView(scroll)
                 .setCancelable(false)
-                .setPositiveButton("Save", null)
+                .setPositiveButton(T.s("Save"), null)
                 .create();
         dialog.setOnShowListener(d -> dialog.getButton(DialogInterface.BUTTON_POSITIVE)
                 .setOnClickListener(v -> {
                     int ageV = parse(age);
                     int weightV = parse(weight);
                     int limitV = parse(limit);
-                    String problem = ageV < 10 || ageV > 100 ? "Enter your age (10–100)."
-                            : !sexChosen[0] ? "Choose male or female (for calories)."
+                    String problem = ageV < 10 || ageV > 100 ? T.s("Enter your age (10\u2013100).")
+                            : !sexChosen[0] ? T.s("Choose male or female (for calories).")
                             : weightV != 0 && (weightV < 30 || weightV > 250)
-                            ? "Weight should be 30–250 kg, or leave it empty."
+                            ? T.s("Weight should be 30\u2013250 kg, or leave it empty.")
                             : limitV != 0 && (limitV < 60 || limitV > 230)
-                            ? "A limit should be 60–230 bpm, or leave it empty." : null;
+                            ? T.s("A limit should be 60\u2013230 bpm, or leave it empty.") : null;
                     if (problem != null) {
                         error.setText(problem);
                         Ui.show(error, true);

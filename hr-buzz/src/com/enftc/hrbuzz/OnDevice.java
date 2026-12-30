@@ -119,13 +119,13 @@ public final class OnDevice {
                 throw toApi(f);
             }
             if (text == null || text.trim().isEmpty()) {
-                last = new Llm.ApiException(0, "The coach sent an empty answer");
+                last = new Llm.ApiException(0, T.s("The coach sent an empty answer"));
                 continue;
             }
             try {
                 return Json.parseObject(Llm.jsonOf(text));
             } catch (Json.ParseException ex) {
-                last = new Llm.ApiException(0, "The coach's answer could not be read");
+                last = new Llm.ApiException(0, T.s("The coach's answer could not be read"));
             }
         }
         throw last;
@@ -144,31 +144,33 @@ public final class OnDevice {
     public static Llm.ApiException toApi(Failure f) {
         switch (f.code) {
             case ERR_BACKGROUND:
-                return new Llm.ApiException(Llm.NEEDS_FOREGROUND, "The on-device coach only "
-                        + "works while HR Buzz is open on screen — open the app and try again");
+                return new Llm.ApiException(Llm.NEEDS_FOREGROUND,
+                T.s("The on-device coach only works while HR Buzz is open on screen \u2014 "
+                        + "open the app and try again"));
             case ERR_BUSY:
-                return new Llm.ApiException(429, "Your phone's AI is busy with another app "
-                        + "— try again in a minute");
+                return new Llm.ApiException(429,
+                T.s("Your phone's AI is busy with another app \u2014 try again in a minute"));
             case ERR_BATTERY_QUOTA:
-                return new Llm.ApiException(429, "Your phone has limited HR Buzz's on-device AI "
-                        + "to save battery — try again later");
+                return new Llm.ApiException(429,
+                T.s("Your phone has limited HR Buzz's on-device AI to save battery \u2014 "
+                        + "try again later"));
             case ERR_NEEDS_SYSTEM_UPDATE:
-                return new Llm.ApiException(0, "Update Android AICore in Google Play to use the "
-                        + "on-device coach");
+                return new Llm.ApiException(0,
+                T.s("Update Android AICore in Google Play to use the on-device coach"));
             case ERR_NOT_ENOUGH_DISK:
-                return new Llm.ApiException(0, "There isn't enough free storage for the "
-                        + "on-device model");
+                return new Llm.ApiException(0,
+                T.s("There isn't enough free storage for the on-device model"));
             case ERR_REQUEST_TOO_LARGE:
-                return new Llm.ApiException(0, "Your history is too long for the on-device "
-                        + "coach to read");
+                return new Llm.ApiException(0,
+                T.s("Your history is too long for the on-device coach to read"));
             case ERR_NOT_AVAILABLE:
             case ERR_NOT_SUPPORTED:
             case ERR_FEATURE_NOT_FOUND:
-                return new Llm.ApiException(0, "The on-device model isn't available on this "
-                        + "phone right now");
+                return new Llm.ApiException(0,
+                T.s("The on-device model isn't available on this phone right now"));
             default:
-                return new Llm.ApiException(0, "The on-device coach failed"
-                        + (f.code != 0 ? " (code " + f.code + ")" : ""));
+                return new Llm.ApiException(0, T.f("The on-device coach failed%s", f.code != 0
+                ? T.f(" (code %s)", f.code) : ""));
         }
     }
 
@@ -176,14 +178,14 @@ public final class OnDevice {
     public static String statusLine(int status) {
         switch (status) {
             case AVAILABLE:
-                return NAME + " is ready on this phone";
+                return T.f("%s is ready on this phone", NAME);
             case DOWNLOADABLE:
-                return NAME + " can be downloaded to this phone";
+                return T.f("%s can be downloaded to this phone", NAME);
             case DOWNLOADING:
-                return NAME + " is downloading";
+                return T.f("%s is downloading", NAME);
             default:
-                return NAME + " isn't available on this phone. It needs a Pixel enrolled in the "
-                        + "AICore developer preview";
+                return T.f("%s isn't available on this phone. It needs a Pixel enrolled in the "
+                        + "AICore developer preview", NAME);
         }
     }
 }

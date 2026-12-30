@@ -45,6 +45,21 @@ final class Ui {
         return t;
     }
 
+    /** Puts the texts and hints of a laid-out screen into the phone's language ({@link T}). */
+    static void translate(View v) {
+        if (v instanceof TextView) {
+            TextView t = (TextView) v;
+            t.setText(T.s(t.getText().toString()));
+            if (t.getHint() != null) {
+                t.setHint(T.s(t.getHint().toString()));
+            }
+        } else if (v instanceof ViewGroup) {
+            for (int i = 0; i < ((ViewGroup) v).getChildCount(); i++) {
+                translate(((ViewGroup) v).getChildAt(i));
+            }
+        }
+    }
+
     static TextView bold(TextView t) {
         t.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
         return t;

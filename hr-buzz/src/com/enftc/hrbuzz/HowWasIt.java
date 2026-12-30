@@ -26,9 +26,9 @@ public class HowWasIt extends BroadcastReceiver {
     /** Asks about a session that was just saved. */
     static void post(Context c, SessionStore.Summary s) {
         NotificationManager nm = c.getSystemService(NotificationManager.class);
-        NotificationChannel ch = new NotificationChannel(CHANNEL_ID, "After a session",
+        NotificationChannel ch = new NotificationChannel(CHANNEL_ID, T.s("After a session"),
                 NotificationManager.IMPORTANCE_DEFAULT);
-        ch.setDescription("One question after a session, for the coach");
+        ch.setDescription(T.s("One question after a session, for the coach"));
         ch.setSound(null, null);
         ch.enableVibration(false);
         nm.createNotificationChannel(ch);
@@ -38,14 +38,14 @@ public class HowWasIt extends BroadcastReceiver {
                 PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT);
         Notification.Builder b = new Notification.Builder(c, CHANNEL_ID)
                 .setSmallIcon(R.drawable.ic_stat_heart)
-                .setContentTitle("How was it?")
-                .setContentText(s.sport + ", " + Training.duration(s.activeMs)
-                        + ". In the main part, could you talk?")
+                .setContentTitle(T.s("How was it?"))
+                .setContentText(T.f("%s, %s. In the main part, could you talk?", T.s(s.sport),
+                Training.duration(s.activeMs)))
                 .setContentIntent(open)
                 .setAutoCancel(true)
                 .setTimeoutAfter(KEEP_MS);
         for (int talk = 1; talk < LABELS.length; talk++) {
-            b.addAction(new Notification.Action.Builder(null, LABELS[talk],
+            b.addAction(new Notification.Action.Builder(null, T.s(LABELS[talk]),
                     PendingIntent.getBroadcast(c, 40 + talk,
                             new Intent(c, HowWasIt.class).setAction(ACTION_TALK)
                                     .putExtra(EXTRA_ID, s.id).putExtra(EXTRA_TALK, talk),

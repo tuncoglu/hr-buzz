@@ -23,7 +23,7 @@ final class ReportUi {
 
     /** The small link to put under an answer. {@code kind} is "chat" or "debrief". */
     static TextView link(Activity a, String kind, String question, String answer) {
-        TextView t = Ui.text(a, "Report this answer", 12, Ui.TEXT3);
+        TextView t = Ui.text(a, T.s("Report this answer"), 12, Ui.TEXT3);
         t.setPaintFlags(t.getPaintFlags() | Paint.UNDERLINE_TEXT_FLAG);
         t.setMinHeight(Ui.dp(a, 36));
         t.setGravity(Gravity.CENTER_VERTICAL);
@@ -33,24 +33,24 @@ final class ReportUi {
 
     private static void choose(Activity a, String kind, String question, String answer) {
         new AlertDialog.Builder(a)
-                .setTitle("Report this answer")
-                .setItems(Reports.REASONS, (d, which) -> {
+                .setTitle(T.s("Report this answer"))
+                .setItems(T.all(Reports.REASONS), (d, which) -> {
                     Coach.get(a).report(kind, Reports.REASONS[which], question, answer);
                     offerEmail(a);
                 })
-                .setNegativeButton("Cancel", null)
+                .setNegativeButton(T.s("Cancel"), null)
                 .show();
     }
 
     private static void offerEmail(Activity a) {
         new AlertDialog.Builder(a)
-                .setTitle("Report saved")
-                .setMessage("It is kept on this phone (Coach settings, Reported answers). Email "
-                        + "it to the HR Buzz team as well? Your email app opens with the report "
-                        + "written out for you to read; nothing is sent until you press Send "
-                        + "there.")
-                .setPositiveButton("Email it", (d, w) -> email(a, true))
-                .setNegativeButton("Not now", null)
+                .setTitle(T.s("Report saved"))
+                .setMessage(T.s("It is kept on this phone (Coach settings, Reported answers). Email "
+                        + "it to the HR Buzz team as well? Your email app opens with the "
+                        + "report written out for you to read; nothing is sent until you "
+                        + "press Send there."))
+                .setPositiveButton(T.s("Email it"), (d, w) -> email(a, true))
+                .setNegativeButton(T.s("Not now"), null)
                 .show();
     }
 
@@ -64,7 +64,7 @@ final class ReportUi {
         try {
             a.startActivity(i);
         } catch (ActivityNotFoundException e) {
-            Toast.makeText(a, "No email app found. The report stays saved on this phone.",
+            Toast.makeText(a, T.s("No email app found. The report stays saved on this phone."),
                     Toast.LENGTH_LONG).show();
         }
     }
@@ -74,20 +74,20 @@ final class ReportUi {
         Coach coach = Coach.get(a);
         int n = coach.reportCount();
         if (n == 0) {
-            Toast.makeText(a, "No answers reported yet", Toast.LENGTH_SHORT).show();
+            Toast.makeText(a, T.s("No answers reported yet"), Toast.LENGTH_SHORT).show();
             return;
         }
         new AlertDialog.Builder(a)
-                .setTitle("Reported answers")
-                .setMessage(n + (n == 1 ? " report is" : " reports are") + " saved on this "
-                        + "phone. They stay here until you email or delete them, and are also "
-                        + "removed by \"Delete everything the coach remembers\".")
-                .setPositiveButton("Email them", (d, w) -> email(a, false))
-                .setNeutralButton("Delete them", (d, w) -> {
+                .setTitle(T.s("Reported answers"))
+                .setMessage(T.f("%s%s saved on this phone. They stay here until you email or delete "
+                        + "them, and are also removed by \"Delete everything the coach "
+                        + "remembers\".", n, n == 1 ? T.s(" report is") : T.s(" reports are")))
+                .setPositiveButton(T.s("Email them"), (d, w) -> email(a, false))
+                .setNeutralButton(T.s("Delete them"), (d, w) -> {
                     coach.clearReports();
                     changed.run();
                 })
-                .setNegativeButton("Close", null)
+                .setNegativeButton(T.s("Close"), null)
                 .show();
     }
 }

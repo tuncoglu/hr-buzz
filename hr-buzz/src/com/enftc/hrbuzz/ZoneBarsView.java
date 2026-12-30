@@ -58,7 +58,7 @@ public class ZoneBarsView extends View {
             float cy = (5 - z) * rowH + rowH / 2;
             String text;
             if (z == 0) {
-                text = "Below  <" + Training.zoneFloor(1, hrMax);
+                text = T.f("Below  <%s", Training.zoneFloor(1, hrMax));
             } else {
                 int lo = Training.zoneFloor(z, hrMax);
                 text = "Z" + z + "  " + (z == 5 ? lo + "+"
