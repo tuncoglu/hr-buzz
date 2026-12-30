@@ -181,6 +181,16 @@ public class I18nTest {
         table("fr", Fr.TABLE, used);
         table("es", Es.TABLE, used);
 
+        String locales = Files.readString(Path.of("res/xml/locales.xml"));
+        check("languages in Android's list", locales.split("<locale ").length - 1 == T.LANGS.length);
+        for (String lang : T.LANGS) {
+            check("Android's list has " + lang, locales.contains("android:name=\"" + lang + "\""));
+            T.forced = lang;
+            is("a table for " + lang, lang, T.lang());
+        }
+        is("a language's own name", "Fran\u00e7ais", T.nameOf("fr"));
+        is("a language's own name", "Espa\u00f1ol", T.nameOf("es"));
+
         T.forced = "de";
         is("a language without a table stays English", "Running", T.s("Running"));
         check("no language for the coach", CoachLogic.system().equals(CoachLogic.SYSTEM));

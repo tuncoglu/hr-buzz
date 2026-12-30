@@ -1821,6 +1821,14 @@ final class Fr {
                     "aucune montre avec HR Buzz n'est connectée",
             "Wear OS is not set up on this phone",
                     "Wear OS n'est pas configuré sur ce téléphone",
+            "Language",
+                    "Langue",
+            "Phone's language",
+                    "Langue du téléphone",
+            "The voice and the coach use it too. What the coach has already written "
+                    + "stays as it is.",
+                    "La voix et le coach l'utilisent aussi. Ce que le coach a déjà écrit reste "
+                            + "tel quel.",
             "VO2max",
                     "VO2max",
             "VO2max\nml/kg/min",

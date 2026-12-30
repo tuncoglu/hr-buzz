@@ -127,7 +127,8 @@ public class HrManager {
     private boolean active;           // user wants to be connected
     private boolean scanning;
     private HrLogic.Alarm alarm;
-    private String state = T.s("Not connected");
+    /** Says the state in the language in use when it is asked for. */
+    private java.util.function.Supplier<String> state = () -> T.s("Not connected");
     private boolean above;
     private long lastSampleAt;
     private boolean linkLost;           // data stopped after it had flowed; cleared by fresh data
@@ -397,7 +398,7 @@ public class HrManager {
     }
 
     public String getState() {
-        return state;
+        return state.get();
     }
 
     public boolean isConnected() {
@@ -434,7 +435,7 @@ public class HrManager {
             tone.release();
             tone = null;
         }
-        announce(T.s("Not connected"));
+        announce(() -> T.s("Not connected"));
     }
 
     // ------------------------------------------------------------------ connect
@@ -445,18 +446,18 @@ public class HrManager {
                 (BluetoothManager) appContext.getSystemService(Context.BLUETOOTH_SERVICE);
         BluetoothAdapter adapter = manager == null ? null : manager.getAdapter();
         if (adapter == null || !adapter.isEnabled()) {
-            announce(T.s("Bluetooth is off"));
+            announce(() -> T.s("Bluetooth is off"));
             scheduleRescan(RESCAN_MS);
             return;
         }
         try {
             scanner = adapter.getBluetoothLeScanner();
         } catch (SecurityException e) {
-            announce(T.s("Bluetooth permission missing"));
+            announce(() -> T.s("Bluetooth permission missing"));
             return;
         }
         if (scanner == null) {
-            announce(T.s("Bluetooth LE unavailable"));
+            announce(() -> T.s("Bluetooth LE unavailable"));
             scheduleRescan(RESCAN_MS);
             return;
         }
@@ -476,7 +477,7 @@ public class HrManager {
         boolean hadReadings = hadData;
         closeGatt();
         setConnected(false);
-        announce(message);
+        announce(() -> message);
         scheduleRescan(3000);
         // A strap that connects but never sends (lying on a desk) is not a dropout. Nor does
         // a reconnect that brings no data end one: the clock keeps running from the first loss.
@@ -542,8 +543,10 @@ public class HrManager {
         }
         stopScan();
         String target = getDeviceName() != null ? getDeviceName() : T.s("a heart rate sensor");
-        announce(linkLost ? T.s("Signal lost \u2014 searching\u2026")
-                : T.f("Searching for %s\u2026", target));
+        final boolean lost = linkLost;
+        final String wanted = target;
+        announce(() -> lost ? T.s("Signal lost \u2014 searching\u2026")
+                : T.f("Searching for %s\u2026", wanted));
 
         // Once a strap has worked, only ever connect to that one: in a gym or a race the
         // first heart rate strap in range may well be somebody else's.
@@ -562,7 +565,7 @@ public class HrManager {
             scanner.startScan(filters, settings, scanCallback);
             scanning = true;
         } catch (SecurityException e) {
-            announce(T.s("Bluetooth permission missing"));
+            announce(() -> T.s("Bluetooth permission missing"));
             return;
         }
         main.removeCallbacks(rescan);
@@ -592,19 +595,20 @@ public class HrManager {
             Log.i(TAG, "scan hit: " + safeName(device));
             stopScan();
             main.removeCallbacks(rescan);
-            announce(T.f("Connecting to %s\u2026", safeName(device)));
+            final String name = safeName(device);
+            announce(() -> T.f("Connecting to %s\u2026", name));
             try {
                 gatt = device.connectGatt(appContext, false, gattCallback,
                         BluetoothDevice.TRANSPORT_LE);
             } catch (SecurityException e) {
-                announce(T.s("Bluetooth permission missing"));
+                announce(() -> T.s("Bluetooth permission missing"));
             }
         }
 
         @Override
         public void onScanFailed(int errorCode) {
             Log.w(TAG, "scan failed: " + errorCode);
-            announce(T.s("Scan failed"));
+            announce(() -> T.s("Scan failed"));
             main.removeCallbacks(rescan);
             main.postDelayed(rescan, RESCAN_MS);
         }
@@ -646,7 +650,7 @@ public class HrManager {
                         remember(g.getDevice());
                         setConnected(true);
                         // "Live" waits for the first reading; a lost signal ends with it too.
-                        announce(T.s("Connected \u2014 waiting for heart rate\u2026"));
+                        announce(() -> T.s("Connected \u2014 waiting for heart rate\u2026"));
                         readBattery(g);
                     } else {
                         fail(T.s("Could not start heart rate notifications"));
@@ -714,7 +718,7 @@ public class HrManager {
             if (g != gatt) {
                 return;
             }
-            announce(T.s("Connected, starting heart rate\u2026"));
+            announce(() -> T.s("Connected, starting heart rate\u2026"));
             try {
                 g.discoverServices();
             } catch (SecurityException ignored) {
@@ -733,7 +737,7 @@ public class HrManager {
             } else {
                 closeGatt();
                 setConnected(false);
-                announce(T.s("Not connected"));
+                announce(() -> T.s("Not connected"));
             }
         }
     }
@@ -762,7 +766,7 @@ public class HrManager {
                 g.writeDescriptor(descriptor);
             }
         } catch (SecurityException e) {
-            announce(T.s("Bluetooth permission missing"));
+            announce(() -> T.s("Bluetooth permission missing"));
         }
         // "Live" is announced from onDescriptorWrite once the strap confirms.
     }
@@ -771,7 +775,7 @@ public class HrManager {
     private void fail(String message) {
         closeGatt();
         setConnected(false);
-        announce(message);
+        announce(() -> message);
         if (active) {
             main.removeCallbacks(rescan);
             main.postDelayed(rescan, RESCAN_MS);
@@ -800,7 +804,7 @@ public class HrManager {
         lastSampleAt = System.currentTimeMillis();
         if (!hadData) {
             hadData = true;
-            announce(T.s("Live"));
+            announce(() -> T.s("Live"));
         }
         if (linkLost) {
             linkBack();
@@ -939,13 +943,13 @@ public class HrManager {
         });
     }
 
-    private void announce(final String state) {
+    private void announce(final java.util.function.Supplier<String> state) {
         this.state = state;
         main.post(new Runnable() {
             @Override
             public void run() {
                 for (Listener l : listeners) {
-                    l.onState(state);
+                    l.onState(state.get());
                 }
             }
         });

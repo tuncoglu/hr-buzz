@@ -112,6 +112,8 @@ public class Recorder implements HrManager.Listener {
 
     // voice guidance
     private TextToSpeech tts;
+    /** What the voice is set to; the app's language can change while it is up. */
+    private Locale ttsLocale;
     private boolean ttsReady;
     private AudioManager audio;
     private AudioFocusRequest focus;
@@ -887,7 +889,8 @@ public class Recorder implements HrManager.Listener {
             ttsReady = status == TextToSpeech.SUCCESS;
             if (ttsReady) {
                 tts.setAudioAttributes(attrs);
-                tts.setLanguage(T.voice());
+                ttsLocale = T.voice();
+                tts.setLanguage(ttsLocale);
                 // After this callback, once the progress listener below is in place.
                 main.post(() -> {
                     if (tts != null) {
@@ -1014,6 +1017,10 @@ public class Recorder implements HrManager.Listener {
     }
 
     private void speak(String text, String id) {
+        if (!T.voice().equals(ttsLocale)) {
+            ttsLocale = T.voice();
+            tts.setLanguage(ttsLocale);
+        }
         audio.requestAudioFocus(focus);
         speaking++;
         main.removeCallbacks(releaseFocus);

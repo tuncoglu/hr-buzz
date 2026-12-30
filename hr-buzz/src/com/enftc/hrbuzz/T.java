@@ -11,10 +11,13 @@ import java.util.Map;
  * appears in English. Sports, goals and plan reasons are stored and sent to the coach in
  * English, and only translated where they are shown.
  *
- * To add a language: a table like {@link Fr}, a line in {@link #TABLES}, its name in
+ * To add a language: a table like {@link Fr}, a line in {@link #TABLES}, its code in {@link #LANGS}, its name in
  * {@link #coachLanguage} (and {@link #coachAddress}), and an entry in res/xml/locales.xml. I18nTest checks the table.
  */
 public final class T {
+
+    /** Every language the app is in, in the order the setting lists them. */
+    static final String[] LANGS = {"en", "fr", "es"};
 
     private static final Map<String, Map<String, String>> TABLES = new HashMap<>();
 
@@ -44,6 +47,13 @@ public final class T {
     public static String lang() {
         String l = forced != null ? forced : Locale.getDefault().getLanguage();
         return TABLES.containsKey(l) ? l : "en";
+    }
+
+    /** A language's name in itself: "Fran\u00e7ais". */
+    static String nameOf(String lang) {
+        Locale l = Locale.forLanguageTag(lang);
+        String name = l.getDisplayLanguage(l);
+        return name.substring(0, 1).toUpperCase(l) + name.substring(1);
     }
 
     /** For dates and numbers that sit in translated text. */

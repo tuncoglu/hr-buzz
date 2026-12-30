@@ -1,12 +1,16 @@
 package com.enftc.hrbuzz;
 
 import android.app.Activity;
+import android.app.AlertDialog;
+import android.app.LocaleManager;
 import android.content.ActivityNotFoundException;
 import android.content.Context;
 import android.content.Intent;
 import android.content.SharedPreferences;
 import android.health.connect.HealthConnectManager;
+import android.os.Build;
 import android.os.Bundle;
+import android.os.LocaleList;
 import android.text.InputFilter;
 import android.text.InputType;
 import android.view.Gravity;
@@ -69,6 +73,11 @@ public class SettingsActivity extends Activity {
         root.setPadding(pad, Ui.dp(this, 12), pad, Ui.dp(this, 28));
         scroll.addView(root);
         root.addView(Ui.bold(Ui.text(this, T.s("Settings"), 26, Ui.TEXT)));
+
+        // ---- language
+        if (Build.VERSION.SDK_INT >= 33) {
+            languageRow(root);
+        }
 
         // ---- profile
         section(root, T.s("You"));
@@ -589,6 +598,42 @@ public class SettingsActivity extends Activity {
                 ViewGroup.LayoutParams.WRAP_CONTENT, 1));
         parent.addView(r);
         return r;
+    }
+
+    /**
+     * The app's own language. It is Android's per-app setting (Android 13 and later), so
+     * Android's settings show the same choice; Android then redraws the open screens.
+     */
+    @android.annotation.TargetApi(33)
+    private void languageRow(LinearLayout root) {
+        LocaleManager manager = getSystemService(LocaleManager.class);
+        LocaleList chosen = manager.getApplicationLocales();
+        String[] names = new String[T.LANGS.length + 1];
+        names[0] = T.s("Phone's language");
+        int now = 0;
+        for (int i = 0; i < T.LANGS.length; i++) {
+            names[i + 1] = T.nameOf(T.LANGS[i]);
+            if (!chosen.isEmpty() && chosen.get(0).getLanguage().equals(T.LANGS[i])) {
+                now = i + 1;
+            }
+        }
+        final int current = now;
+        LinearLayout card = card(root);
+        TextView value = valueRow(card, T.s("Language"));
+        value.setText(names[current]);
+        hint(card, T.s("The voice and the coach use it too. What the coach has already written "
+                + "stays as it is."));
+        card.setOnClickListener(v -> new AlertDialog.Builder(this)
+                .setTitle(T.s("Language"))
+                .setSingleChoiceItems(names, current, (d, which) -> {
+                    d.dismiss();
+                    if (which != current) {
+                        manager.setApplicationLocales(which == 0 ? LocaleList.getEmptyLocaleList()
+                                : LocaleList.forLanguageTags(T.LANGS[which - 1]));
+                    }
+                })
+                .setNegativeButton(T.s("Cancel"), null)
+                .show());
     }
 
     /** A label with the value in use on the right. */

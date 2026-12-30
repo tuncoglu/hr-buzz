@@ -1781,6 +1781,14 @@ final class Es {
             "Nothing recorded yet. Pick a sport and press Start.",
                     "Todavía no hay nada registrado. Elige un deporte y pulsa Empezar.",
             // Other
+            "Language",
+                    "Idioma",
+            "Phone's language",
+                    "Idioma del teléfono",
+            "The voice and the coach use it too. What the coach has already written "
+                    + "stays as it is.",
+                    "La voz y el entrenador también lo usan. Lo que el entrenador ya ha "
+                            + "escrito se queda como está.",
             "VO2max",
                     "VO2máx",
             "VO2max\nml/kg/min",
