@@ -2291,13 +2291,24 @@ public final class CoachLogic {
                     + "fatigu\\w*|creve\\w*|epuis\\w*|bless\\w*|douleur\\w*|douloureu\\w*|"
                     + "malade|occupe\\w*|voyag\\w*)\\b");
 
+    /** And in Spanish. "Más" alone would catch plain questions, so it needs what follows. */
+    private static final java.util.regex.Pattern CHANGES_DAY_ES = java.util.regex.Pattern.compile(
+            "\\b(horas?|media hora|mas (cort|larg|dur|facil|suave|ligero|ligera|intens|tranquil)\\w*|"
+                    + "menos (larg|dur|intens|tiempo)\\w*|facil|suave|dura|duro|mueve\\w*|mover\\w*|"
+                    + "pasa(r|lo|la)?|cambi\\w*|aplaz\\w*|pospon\\w*|salta\\w*|cancel\\w*|anul\\w*|"
+                    + "descans\\w*|manana|hoy|esta (tarde|noche)|modific\\w*|en vez de|"
+                    + "en lugar de|acort\\w*|alarg\\w*|recort\\w*|agujetas|dolor\\w*|duele\\w*|"
+                    + "cansad\\w*|cansancio|agotad\\w*|reventad\\w*|molid\\w*|lesion\\w*|"
+                    + "enferm\\w*|resfriad\\w*|malo|mala|mal|ocupad\\w*|viaj\\w*|minutos)\\b");
+
     /**
      * Whether a chat message may change training and so deserves the model's slow, reasoned
      * mode. A plain question ("what does zone 3 mean?") is answered fast, with no reasoning.
      */
     public static boolean needsThinking(String message) {
         return message != null && (CHANGES_DAY.matcher(message).find()
-                || CHANGES_DAY_FR.matcher(plain(message)).find());
+                || CHANGES_DAY_FR.matcher(plain(message)).find()
+                || CHANGES_DAY_ES.matcher(plain(message)).find());
     }
 
     /** A resting test older than this is worth asking for again. */
@@ -2436,7 +2447,7 @@ public final class CoachLogic {
                 + " Write every text they will read or hear in " + language + ", even though "
                 + "these instructions, the examples and most of the data are in English: the "
                 + "message, titles, step names, cues, reply, headline, points, next, the "
-                + "question in \"ask\" and \"remember\". Address them politely and use the usual "
+                + "question in \"ask\" and \"remember\". " + T.coachAddress() + " and use the usual "
                 + language + " running terms and number format. Keep titles and step names "
                 + "under 30 characters. Keep the JSON keys and the \"sport\" values exactly as "
                 + "given, in English. If their message is in another language, reply in that "

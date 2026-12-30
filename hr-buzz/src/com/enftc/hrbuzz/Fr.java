@@ -1821,6 +1821,12 @@ final class Fr {
                     "aucune montre avec HR Buzz n'est connectée",
             "Wear OS is not set up on this phone",
                     "Wear OS n'est pas configuré sur ce téléphone",
+            "VO2max",
+                    "VO2max",
+            "VO2max\nml/kg/min",
+                    "VO2max\nml/kg/min",
+            "EEEE d MMMM yyyy, HH:mm",
+                    "EEEE d MMMM yyyy, HH:mm",
             "the watch did not answer. Is it connected, with HR Buzz updated?",
                     "la montre n'a pas répondu. Est-elle connectée, avec HR Buzz à jour\u00a0?",
     };

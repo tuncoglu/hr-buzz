@@ -1,6 +1,6 @@
 HR Buzz es una aplicación de entrenamiento pequeña y privada para bandas de pulso Bluetooth (Polar H10, H9, Verity Sense, Garmin, Wahoo y otras) y para relojes que emiten la frecuencia cardiaca. Pita y vibra cuando tu pulso pasa por encima o por debajo de un límite que tú fijas, y registra tus sesiones con GPS, zonas cardiacas, calorías y guía por voz. Sin cuenta, sin anuncios y sin analíticas.
 
-La aplicación (menús y voz) está en inglés.
+La aplicación del teléfono (menús, voz y entrenador) está en español; la del reloj, en inglés.
 
 ALARMA DE PULSO
 • Aviso por encima de un límite y, si quieres, por debajo de otro. El modo tranquilo da primero una vibración corta y silenciosa y solo pita si sigues por encima; el modo inmediato pita al momento.

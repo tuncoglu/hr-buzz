@@ -67,7 +67,7 @@ public class AboutNumbersActivity extends Activity {
                         + "change from beat to beat. The test shows how many clean beats it "
                         + "used, and gives no HRV with fewer than 60.")));
 
-        root.addView(heading("VO2max"));
+        root.addView(heading(T.s("VO2max")));
         root.addView(para(T.s("15.3 \u00d7 your max heart rate \u00f7 your resting heart rate (Uth et al., "
                         + "2004). It uses nothing else, so it is only as good as the max "
                         + "heart rate in your profile, and for one person it can be well off. "

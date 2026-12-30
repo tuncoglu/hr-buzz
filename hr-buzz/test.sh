@@ -18,6 +18,7 @@ javac -d build/test-classes \
     src/com/enftc/hrbuzz/Emergency.java \
     src/com/enftc/hrbuzz/T.java \
     src/com/enftc/hrbuzz/Fr.java \
+    src/com/enftc/hrbuzz/Es.java \
     src/com/enftc/hrbuzz/Provider.java \
     src/com/enftc/hrbuzz/Llm.java \
     src/com/enftc/hrbuzz/OnDevice.java \

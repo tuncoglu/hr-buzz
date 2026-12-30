@@ -110,7 +110,7 @@ public class SettingsActivity extends Activity {
         hrMaxRow = new LinearLayout(this);
         hrMaxRow.setOrientation(LinearLayout.VERTICAL);
         profile.addView(hrMaxRow);
-        hrMaxInput = number(hrMaxRow, T.s("Your max"), Prefs.hrMaxSetting(this), "bpm", v -> {
+        hrMaxInput = number(hrMaxRow, T.s("Your max"), Prefs.hrMaxSetting(this), T.s("bpm"), v -> {
             if (v == 0 || (v >= 120 && v <= 230)) {
                 prefs.edit().putInt("hrMax", v).apply();
                 refreshProfile();
@@ -130,7 +130,7 @@ public class SettingsActivity extends Activity {
         restRow = new LinearLayout(this);
         restRow.setOrientation(LinearLayout.VERTICAL);
         profile.addView(restRow);
-        number(restRow, T.s("Your resting"), prefs.getInt("restHr", 0), "bpm", v -> {
+        number(restRow, T.s("Your resting"), prefs.getInt("restHr", 0), T.s("bpm"), v -> {
             if (v == 0 || (v >= 30 && v <= 120)) {
                 prefs.edit().putInt("restHr", v).apply();
                 refreshProfile();
@@ -141,7 +141,9 @@ public class SettingsActivity extends Activity {
         profile.addView(restSource);
 
         section(root, T.s("Heart rate zones"));
-        zonesText = Ui.text(this, "", 14, Ui.TEXT);
+        // smaller on a narrow screen, so a row of the table stays on one line
+        boolean narrow = getResources().getConfiguration().screenWidthDp < 380;
+        zonesText = Ui.text(this, "", narrow ? 12 : 14, Ui.TEXT);
         zonesText.setTypeface(android.graphics.Typeface.MONOSPACE);
         LinearLayout zonesCard = card(root);
         zonesCard.addView(zonesText);
@@ -519,8 +521,9 @@ public class SettingsActivity extends Activity {
             int lo = Training.zoneFloor(z, hrMax);
             int hi = z == 5 ? hrMax : Training.zoneFloor(z + 1, hrMax) - 1;
             sb.append(String.format(Locale.ROOT, "Z%d  %-" + width
-                    + "s %3d\u2013%3d bpm %3d\u2013%d%%\n",
-                    z, T.s(Training.ZONE_NAMES[z]), lo, hi, Training.ZONE_PCT[z - 1],
+                    + "s %3d\u2013%3d %s %3d\u2013%d%%\n",
+                    z, T.s(Training.ZONE_NAMES[z]), lo, hi, T.s("bpm"),
+                    Training.ZONE_PCT[z - 1],
                     z == 5 ? 100 : Training.ZONE_PCT[z]));
         }
         String source;

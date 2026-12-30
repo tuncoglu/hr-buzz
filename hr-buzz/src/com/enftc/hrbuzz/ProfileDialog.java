@@ -57,7 +57,7 @@ final class ProfileDialog {
         }
         sexRow.addView(sex);
         EditText weight = number(a, root, T.s("Weight"), "kg");
-        EditText limit = number(a, root, T.s("Limit from a doctor"), "bpm");
+        EditText limit = number(a, root, T.s("Limit from a doctor"), T.s("bpm"));
         TextView limitHint = Ui.text(a,
                 T.s("Optional. If you take beta-blockers or have a heart condition, "
                         + "enter the limit your doctor or cardiac rehab team gave you: "

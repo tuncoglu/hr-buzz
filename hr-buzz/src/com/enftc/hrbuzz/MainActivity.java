@@ -1179,7 +1179,7 @@ public class MainActivity extends Activity implements HrManager.Listener, Record
                     ? T.f("Zone %s \u00b7 %s%%", zone, Training.percentOfMax(bpm, hrMax))
                     : T.f("%s%% of max", Training.percentOfMax(bpm, hrMax)));
         } else {
-            zoneView.setText("bpm");
+            zoneView.setText(T.s("bpm"));
         }
     }
 

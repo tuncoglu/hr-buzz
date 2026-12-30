@@ -71,7 +71,7 @@ public class I18nTest {
             for (Path p : dir) {
                 String name = p.getFileName().toString();
                 String src = Files.readString(p);
-                if (name.equals("Fr.java")) {
+                if (name.equals("Fr.java") || name.equals("Es.java")) {
                     continue;
                 }
                 Matcher m = CALL.matcher(src);
@@ -179,6 +179,7 @@ public class I18nTest {
         Map<String, Boolean> used = used();
         check("texts found: " + used.size(), used.size() > 650);
         table("fr", Fr.TABLE, used);
+        table("es", Es.TABLE, used);
 
         T.forced = "de";
         is("a language without a table stays English", "Running", T.s("Running"));
@@ -220,6 +221,41 @@ public class I18nTest {
                 "Move today to tomorrow", "My legs are sore", "I feel tired"}) {
             check("chip may change training: " + T.s(s), CoachLogic.needsThinking(T.s(s)));
         }
+
+        T.forced = "es";
+        is("text", "Correr", T.s("Running"));
+        is("the two Offs", "Regular", T.s("Off|digestion"));
+        is("km", "5,20", Training.km(5200));
+        is("percent", "82 %", T.pct(82));
+        is("announcement", "12 minutos. 2,31 kil\u00f3metros. Ritmo 6 05. Pulso 142, zona 3.",
+                Training.announcement(12 * 60000L, 2310, 1000 / 365.0, true, 142, 3));
+        is("plan announcement", "Paso 2 de 4. 3 minutos restantes. Pulso 150, por encima del "
+                + "objetivo. Baja el ritmo.",
+                Training.planAnnouncement(2, 4, 170000, 150, 1, false, 0));
+        system = CoachLogic.system();
+        check("the coach writes Spanish, as tu", system.contains("in plain Spanish")
+                && !system.contains("in plain English") && system.contains("t\u00fa")
+                && !system.contains("politely"));
+        is("rest day", "D\u00eda de descanso", CoachLogic.notToday(null, "2026-12-30").title);
+        for (String s : new String[]{"He dormido mal", "solo tengo media hora",
+                "P\u00e1salo a ma\u00f1ana", "Haz la sesi\u00f3n m\u00e1s suave", "estoy reventada",
+                "tengo agujetas", "\u00bfPuedes aplazar la sesi\u00f3n?", "algo menos largo"}) {
+            check("may change training: " + s, CoachLogic.needsThinking(s));
+        }
+        for (String s : new String[]{"\u00bfQu\u00e9 es la zona 3?", "\u00bfEstoy mejorando?",
+                "Hola", "\u00bfPor qu\u00e9 correr despacio?"}) {
+            check("a plain question: " + s, !CoachLogic.needsThinking(s));
+        }
+        for (String s : new String[]{"I only have 20 minutes", "Make it easier",
+                "Move today to tomorrow", "My legs are sore", "I feel tired"}) {
+            check("chip may change training: " + T.s(s), CoachLogic.needsThinking(T.s(s)));
+        }
+        java.util.Locale phone = java.util.Locale.getDefault();
+        java.util.Locale.setDefault(java.util.Locale.forLanguageTag("es-MX"));
+        is("km in Mexico", "5.20", Training.km(5200));
+        is("format in Mexico", "3.5 %  x", T.f("%.1f%%  %s", 3.5, "x"));
+        java.util.Locale.setDefault(phone);
+
         T.forced = null;
         System.out.println(failures == 0 ? "I18nTest ok (" + used.size() + " texts)"
                 : failures + " I18nTest check(s) FAILED");

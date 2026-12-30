@@ -48,7 +48,7 @@ encrypted by the app except the API key (Android encrypts phone storage as a who
   screen says so if it mentions a symptom.
 - The emergency button reads the country of the mobile network on the phone to pick the number
   (`EmergencyPlace.country`). It is not stored or sent.
-- On a phone set to French the coach is asked to answer in French, so the service learns that
+- On a phone set to French or Spanish the coach is asked to answer in that language, so the service learns that
   much about the phone (`T.coachLanguage`).
 - The exact last request is shown in the app: Coach settings → **See the last message sent**.
 - Those services handle what you send under their own terms. HR Buzz cannot control that, and the

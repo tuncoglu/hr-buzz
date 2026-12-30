@@ -131,7 +131,7 @@ public class SummaryActivity extends Activity {
 
         SessionStore.Summary s = summary;
         root.addView(Ui.bold(Ui.text(this, T.s(s.sport), 26, Ui.TEXT)));
-        SimpleDateFormat when = new SimpleDateFormat("EEEE d MMMM yyyy, HH:mm",
+        SimpleDateFormat when = new SimpleDateFormat(T.s("EEEE d MMMM yyyy, HH:mm"),
                 Locale.getDefault());
         root.addView(Ui.text(this, when.format(new Date(s.id)), 14, Ui.TEXT2));
         if (s.imported) {

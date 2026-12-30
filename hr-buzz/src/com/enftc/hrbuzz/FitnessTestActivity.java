@@ -104,7 +104,7 @@ public class FitnessTestActivity extends Activity implements HrManager.Listener 
         tlp.topMargin = Ui.dp(this, 20);
         root.addView(card, tlp);
         tiles = Ui.grid(this, card, new String[]{T.s("Resting HR\nbpm"), T.s("HRV (RMSSD)\nms"),
-                "VO2max\nml/kg/min"}, 3, 30);
+                T.s("VO2max\nml/kg/min")}, 3, 30);
         hrvTiles = Ui.grid(this, card, new String[]{"SDNN\nms", "pNN50\n%"}, 2, 30);
         tilesNote = Ui.text(this, "", 13, Ui.TEXT3);
         tilesNote.setGravity(Gravity.CENTER);

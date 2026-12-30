@@ -1,5 +1,6 @@
 package com.enftc.hrbuzz;
 
+import java.text.DecimalFormatSymbols;
 import java.util.HashMap;
 import java.util.Locale;
 import java.util.Map;
@@ -11,7 +12,7 @@ import java.util.Map;
  * English, and only translated where they are shown.
  *
  * To add a language: a table like {@link Fr}, a line in {@link #TABLES}, its name in
- * {@link #coachLanguage}, and an entry in res/xml/locales.xml. I18nTest checks the table.
+ * {@link #coachLanguage} (and {@link #coachAddress}), and an entry in res/xml/locales.xml. I18nTest checks the table.
  */
 public final class T {
 
@@ -19,6 +20,7 @@ public final class T {
 
     static {
         add("fr", Fr.TABLE);
+        add("es", Es.TABLE);
     }
 
     /** Set by tests; null follows the phone. */
@@ -38,7 +40,7 @@ public final class T {
         TABLES.put(lang, m);
     }
 
-    /** "fr" when the app has that language and the phone is set to it, else "en". */
+    /** "fr" or "es" when the app has that language and the phone is set to it, else "en". */
     public static String lang() {
         String l = forced != null ? forced : Locale.getDefault().getLanguage();
         return TABLES.containsKey(l) ? l : "en";
@@ -87,9 +89,10 @@ public final class T {
         return String.format("en".equals(lang()) ? Locale.ROOT : locale(), s(english), args);
     }
 
-    /** A number already written with a point ("5.20"), with a comma where that is usual. */
+    /** A number already written with a point ("5.20"), with a comma where that is usual (not in Mexico). */
     public static String n(String number) {
-        return "en".equals(lang()) ? number : number.replace('.', ',');
+        return "en".equals(lang()) ? number : number.replace('.',
+                DecimalFormatSymbols.getInstance(locale()).getDecimalSeparator());
     }
 
     /** "82%", or "82 %" where that is usual. */
@@ -99,6 +102,18 @@ public final class T {
 
     /** What the coach is told to write in: "French", or null for English. */
     static String coachLanguage() {
-        return "fr".equals(lang()) ? "French" : null;
+        switch (lang()) {
+            case "fr":
+                return "French";
+            case "es":
+                return "Spanish";
+            default:
+                return null;
+        }
+    }
+
+    /** How the app addresses the person in that language, so the coach does the same. */
+    static String coachAddress() {
+        return "es".equals(lang()) ? "Address them informally, as \"tú\"," : "Address them politely";
     }
 }
