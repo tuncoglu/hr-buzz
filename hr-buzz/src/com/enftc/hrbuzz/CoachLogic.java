@@ -1,5 +1,6 @@
 package com.enftc.hrbuzz;
 
+import java.text.Normalizer;
 import java.time.DayOfWeek;
 import java.time.Instant;
 import java.time.LocalDate;
@@ -478,11 +479,148 @@ public final class CoachLogic {
                     + "|\\ba-?fib\\b|atrial fib|arrhythm|tachycard"
                     + "|breathless|can.?t (catch my )?breath|couldn.?t (catch my )?breath"
                     + "|short(ness)? of breath|struggl\\w* to breathe"
-                    + "|out of breath" + GAP + "(walking|stairs|upstairs|at rest|lying|sitting|in bed)",
+                    + "|out of breath" + GAP + "(walking|stairs|upstairs|at rest|lying|sitting|in bed)"
+                    + "|heart attack|cardiac arrest|(having|had) a stroke",
             Pattern.CASE_INSENSITIVE);
     /** "no chest pain", "not dizzy at all": a denial right before the match. */
     private static final Pattern DENIAL = Pattern.compile(
             "\\b(no|not|never|without|wasn.?t|didn.?t)\\s+(\\w+\\s+)?$", Pattern.CASE_INSENSITIVE);
+
+    // The same symptoms in French, German, Spanish and Italian. All languages are always
+    // checked, whatever the phone is set to. The text comes from plain(): lower case, no accents.
+
+    // Up to four words between, within one phrase: "douleur tres forte a la poitrine", but not
+    // "mal aux jambes, seance poitrine".
+    private static final String NEAR = "[\\s'-]+(?:\\w+[\\s'-]+){0,4}";
+
+    private static final Pattern RED_FLAGS_FR = Pattern.compile(
+            "\\b(douleurs?|mal|oppression|serr\\w*|pression|brulures?|gene|lourdeur|poids|points?)"
+                    + NEAR + "(poitrine|thorax|thoraciques?|sternum)\\b"
+                    + "|\\b(mal|douleurs?|pincements?) au coeur\\b"
+                    + "|\\b(poitrine|thorax)" + NEAR
+                    + "(mal|serree?|serrait|serre|oppressee?|comprimee?|brule|brulait|douloureu\\w*)\\b"
+                    + "|\\b(douleurs?|mal|engourdi\\w*|fourmill\\w*)" + NEAR
+                    + "(bras gauche|machoire)\\b"
+                    + "|\\b(bras gauche|machoire)" + NEAR
+                    + "(mal|douleurs?|douloureu\\w*|engourdi\\w*|fourmill\\w*)\\b"
+                    + "|\\bevanoui\\w*|\\bsyncopes?\\b|\\bmalaises?\\b"
+                    + "|\\b(perdu|perdre|perte de) connaissance|\\btomber? dans les pommes"
+                    + "|\\bvertiges?\\b|\\betourdi\\w*|\\btete (me |qui )?tourn\\w*"
+                    + "|\\bsueurs? froides?|\\bvoile noir"
+                    + "|\\barythmi\\w*|\\bcoeur" + NEAR + "(emball\\w*|irregulier\\w*|chamade|saut\\w*)"
+                    + "|\\b(battements?|pouls)" + NEAR + "(irregulier\\w*|manqu\\w*)"
+                    + "|\\bcoeur bat" + NEAR + "(repos|nuit|lit|allongee?|assise?)\\b"
+                    + "|\\b(mal|peine|difficultes?) a (\\w+ )?respirer"
+                    + "|\\b(pas|plus) (a )?(bien )?(respirer|reprendre mon souffle)"
+                    + "|\\bmanqu\\w* d'air|\\bsouffle (court|coupe)\\b|\\bj'etouff\\w*"
+                    + "|\\bessouffl\\w*" + NEAR
+                    + "(marchant|marche|escaliers?|repos|allongee?|assise?|lit)\\b"
+                    + "|\\bcrise cardiaque|\\barret cardiaque|\\binfarctus|\\bavc\\b");
+
+    // "ae", "oe", "ue" as well as the umlauts, which plain() reduces to a, o, u.
+    private static final Pattern RED_FLAGS_DE = Pattern.compile(
+            "\\bbrust(schmerz\\w*|enge|druck|stechen)\\b|\\bherz(schmerz\\w*|stechen)\\b"
+                    + "|\\bengegefue?hl"
+                    + "|\\b(schmerz\\w*|stechen|stiche?|druck(gefue?hl)?|enge|brennen|ziehen)" + NEAR
+                    + "(brust|brustkorb|brustbein|herz|herzgegend)\\b"
+                    + "|\\b(brust|brustkorb|brustbein|herz)" + NEAR
+                    + "(schmerz\\w*|weh|sticht|stechen|drue?ckt|eng|brennt|zieht)\\b"
+                    + "|\\b(schmerz\\w*|weh|taub\\w*|kribbel\\w*|ziehen)" + NEAR
+                    + "(linke[nrms]? arm|kiefer)\\b"
+                    + "|\\b(linke[nrms]? arm|kiefer)" + NEAR
+                    + "(schmerz\\w*|weh|taub\\w*|kribbel\\w*|zieht)\\b"
+                    + "|\\bohnmae?cht\\w*|\\bbewusstlos\\w*|\\bbewusstsein verl\\w*"
+                    + "|\\bumgekippt|\\bumzukippen|\\bzusammengebrochen|\\bkollabier\\w*|\\bkollaps"
+                    + "|\\bschwarz vor (den |meinen )?augen"
+                    + "|\\bschwind(el|lig)\\w*|\\bbenommen\\w*|\\bsch(u|wu)mmrig"
+                    + "|\\bkalt(schweiss\\w*|e[nr]? schweiss)"
+                    + "|\\bherz(rasen|stolper\\w*|rhythmus\\w*|aussetzer)"
+                    + "|\\bherz" + NEAR + "(rast\\w*|stolper\\w*|flatter\\w*|aussetzer|unregelmae?ss\\w*)"
+                    + "|\\bherz (setzt|setzte)" + NEAR + "aus\\b"
+                    + "|\\bpuls" + NEAR + "unregelmae?ss\\w*|\\bunregelmae?ssig\\w* (puls|herz\\w*)"
+                    + "|\\bherzklopfen" + NEAR + "(ruhe|bett|nachts?|liegen|sitzen)\\b"
+                    + "|\\bvorhofflimmern|\\btachykardi\\w*"
+                    + "|\\b(atem|luft)not\\b|\\bkurzatmig\\w*|\\batem(beschwerden|probleme)"
+                    + "|\\b(keine|kaum|schlecht|nicht genug) luft (mehr )?(be|ge)?(komm|krieg)\\w*"
+                    + "|\\b(bekomm|bekam|krieg)\\w*" + NEAR + "(keine|kaum|schlecht|nicht genug)"
+                    + " (\\w+ )?luft\\b"
+                    + "|\\b(nicht|kaum|schwer) (mehr )?(richtig )?atmen\\b"
+                    + "|\\bausser atem" + NEAR + "(treppen?\\w*|gehen|ruhe|liegen|sitzen|bett)\\b"
+                    + "|\\b(treppen?\\w*|gehen|ruhe|liegen|sitzen|bett)" + NEAR + "ausser atem\\b"
+                    + "|\\bherz(infarkt|anfall|stillstand)|\\bschlaganfall");
+
+    private static final Pattern RED_FLAGS_ES = Pattern.compile(
+            "\\b(dolor\\w*|duel\\w*|doli\\w*|molestias?|presion|opresion|apriet\\w*|oprim\\w*|pinchazos?|punzadas?|ardor)"
+                    + NEAR + "(pecho|torax|toracic[oa]|esternon|corazon)\\b"
+                    + "|\\b(pecho|torax|corazon)" + NEAR
+                    + "(duel\\w*|doli\\w*|dolor\\w*|apretad\\w*|oprimid\\w*|opresion|presion|arde|ardia)\\b"
+                    + "|\\b(dolor\\w*|duel\\w*|doli\\w*|adormec\\w*|entumec\\w*|dormido|duerme|hormigue\\w*)"
+                    + NEAR + "(brazo izquierdo|mandibula)\\b"
+                    + "|\\b(brazo izquierdo|mandibula)" + NEAR
+                    + "(dolor\\w*|duel\\w*|doli\\w*|adormec\\w*|entumec\\w*|dormido|duerme|hormigue\\w*)\\b"
+                    + "|\\bdesmay\\w*|\\bdesvanec\\w*|\\bsincope"
+                    + "|\\bperd\\w* (de |el |la )?(conocimiento|cons?ciencia)"
+                    + "|\\bmare(os?|ad[oa]s?|aba|e|ando|arme)\\b|\\bvertigos?\\b|\\baturdid\\w*"
+                    + "|\\bcabeza" + NEAR + "vueltas\\b|\\bvueltas la cabeza|\\btodo (me )?da(ba)? vueltas"
+                    + "|\\bsudor(es)? frios?"
+                    + "|\\bpalpitaci\\w*|\\barritmi\\w*|\\btaquicardi\\w*|\\bfibrilaci\\w*"
+                    + "|\\bcorazon" + NEAR + "(acelerad\\w*|acelera|irregular\\w*|desbocad\\w*|salta\\w*)\\b"
+                    + "|\\b(latidos?|pulso)" + NEAR + "irregular\\w*"
+                    + "|\\bfalta (de|el) (aire|aliento)|\\bfalta(ba)? (el )?(aire|aliento)"
+                    + "|\\b(no|apenas) (puedo|podia|pude|consigo|conseguia|logro) (\\w+ )?respirar"
+                    + "|\\b(cuesta|costaba|costo) (mucho )?respirar|\\bdificultad\\w* (para|al) respirar"
+                    + "|\\bme ahog\\w*|\\bdisnea"
+                    + "|\\bsin aliento" + NEAR
+                    + "(andando|andar|caminando|caminar|escaleras?|reposo|cama|sentad\\w*|tumbad\\w*)\\b"
+                    + "|\\binfarto|\\bataque (al|de|cardiaco)( corazon)?\\b|\\bparo cardiaco"
+                    + "|\\bictus\\b|\\bderrame cerebral");
+
+    private static final Pattern RED_FLAGS_IT = Pattern.compile(
+            "\\b(dolor\\w*|male|pressione|oppressione|stretta|fitt[ae]|bruciore|peso|costrizione)"
+                    + NEAR + "(petto|torace|toracic[oai]|sterno|cuore)\\b"
+                    + "|\\b(petto|torace|cuore)" + NEAR
+                    + "(dolor\\w*|male|stretto|oppresso|oppressione|pressione|brucia\\w*)\\b"
+                    + "|\\b(dolor\\w*|male|intorpidi\\w*|formicol\\w*)" + NEAR
+                    + "(braccio sinistro|mascella|mandibola)\\b"
+                    + "|\\b(braccio sinistro|mascella|mandibola)" + NEAR
+                    + "(dolor\\w*|male|intorpidi\\w*|formicol\\w*)\\b"
+                    + "|\\bsven(ut\\w|ir\\w*|iment\\w|iv\\w|endo)\\b|\\bmancament\\w*|\\bcollass\\w*"
+                    + "|\\bpers[oi] (i sensi|conoscenza)|\\bperdere (i sensi|conoscenza)"
+                    + "|\\bperdita di (sensi|coscienza|conoscenza)"
+                    + "|\\bgira(va|ta)?" + NEAR + "testa\\b|\\btesta (mi |che )?gira\\w*"
+                    + "|\\bgirament\\w*|\\bcapogir\\w*|\\bvertigin\\w*|\\bstordit\\w*"
+                    + "|\\bsudor[ei] fredd[oi]"
+                    + "|\\bpalpitazion\\w*|\\bcardiopalm\\w*|\\baritmi\\w*|\\btachicardi\\w*"
+                    + "|\\bfibrillazion\\w*"
+                    + "|\\bcuore" + NEAR
+                    + "(accelerat\\w*|irregolar\\w*|impazzit\\w*|salta\\w*|sfarfall\\w*|in gola)\\b"
+                    + "|\\b(battit[oi]|polso)" + NEAR + "irregolar\\w*"
+                    + "|\\bmanca(va|nza)? (di |il |l'|d')?(respiro|aria|fiato)\\b"
+                    + "|\\b(fiato|respiro) corto|\\bdispnea"
+                    + "|\\bnon (riesc|riusci|poss|potev)\\w* (piu )?(a )?(\\w+ )?respirare"
+                    + "|\\b(fatica|fatico|difficolta) (a|nel) respirare"
+                    + "|\\b(affann\\w*|senza fiato)" + NEAR
+                    + "(riposo|scale|camminando|letto|sdraiat\\w*|sedut\\w*)\\b"
+                    + "|\\binfarto|\\battacco (di cuore|cardiaco)|\\barresto cardiaco|\\bictus\\b");
+
+    /**
+     * Denials in those languages. Only these filler words may stand between the denial and the
+     * symptom, so "nicht geschlafen Brustschmerzen" or "pas mal de vertiges" still count.
+     */
+    private static final Pattern DENIAL_OTHER = Pattern.compile(
+            "\\b(pas|aucune?|sans|jamais|ni)\\s+((eu|ressenti|senti|plus|de|du|la|moindre)\\s+|d')*$"
+                    + "|\\b(kein\\w*|nicht|ohne|nie|niemals|weder)\\s+((mehr|einen?|irgendwelche)\\s+)*$"
+                    + "|\\b(no|sin|nunca|ni|ningun|ninguna)\\s+((he|tenido|tengo|tuve|siento|senti|me"
+                    + "|hay|estoy|estaba|estuve|ningun|ninguna|nada|de|ha|dado)\\s+)*$"
+                    + "|\\b(non|senza|nessun\\w*)\\s+((ho|avuto|avevo|mi|sono|ero|mai|piu|alcun\\w*"
+                    + "|nessun\\w*|ha|fa|faceva)\\s+)*$");
+
+    /** Lower case without accents, so one spelling covers "évanoui", "evanoui" and "EVANOUI". */
+    static String plain(String text) {
+        return Normalizer.normalize(text, Normalizer.Form.NFD).replaceAll("\\p{M}+", "")
+                .toLowerCase(Locale.ROOT).replace('\u2019', '\'').replace("\u00df", "ss")
+                .replace("\u0153", "oe");
+    }
 
     /**
      * True when a message mentions a symptom that must never be coached through. Errs towards
@@ -492,10 +630,19 @@ public final class CoachLogic {
         if (text == null) {
             return false;
         }
-        Matcher m = RED_FLAGS.matcher(text);
+        String t = plain(text);
+        return mentions(RED_FLAGS, t, true) || mentions(RED_FLAGS_FR, t, false)
+                || mentions(RED_FLAGS_DE, t, false) || mentions(RED_FLAGS_ES, t, false)
+                || mentions(RED_FLAGS_IT, t, false);
+    }
+
+    /** A match that is not denied right before it. */
+    private static boolean mentions(Pattern flags, String text, boolean english) {
+        Matcher m = flags.matcher(text);
         while (m.find()) {
-            String before = text.substring(Math.max(0, m.start() - 20), m.start());
-            if (!DENIAL.matcher(before).find()) {
+            String before = text.substring(Math.max(0, m.start() - 40), m.start());
+            if (!DENIAL_OTHER.matcher(before).find()
+                    && !(english && DENIAL.matcher(before).find())) {
                 return true;
             }
         }

@@ -663,6 +663,56 @@ public final class CoachTest {
         for (String f : fine) {
             ok("fine: " + f, !CoachLogic.redFlag(f));
         }
+        ok("heart attack", CoachLogic.redFlag("I think I'm having a heart attack"));
+
+        // The coach is offered to French, German, Spanish and Italian readers of the listing.
+        String[] flaggedElsewhere = {
+            // French
+            "J'ai une douleur à la poitrine", "J’ai mal à la poitrine", "j'ai mal a la poitrine",
+            "douleur très forte dans la poitrine", "ma poitrine est serrée",
+            "J'ai failli m'évanouir", "J'ai des vertiges", "la tête me tourne",
+            "douleur au bras gauche", "mon cœur s'emballe", "J'ai des palpitations",
+            "je n'arrive pas à respirer", "essoufflé en montant les escaliers",
+            "pas mal de vertiges aujourd'hui", "je crois que je fais une crise cardiaque",
+            "J'AI FAIT UN MALAISE", "pas bien dormi, vertiges",
+            // German
+            "Ich habe Brustschmerzen", "Schmerzen in der Brust", "Druck auf der Brust",
+            "meine Brust tut weh", "Mir ist schwindelig", "mir war schwindlig",
+            "Ich wäre fast ohnmächtig geworden", "fast ohnmaechtig", "mir wurde schwarz vor Augen",
+            "Schmerzen im linken Arm", "Ich habe Herzrasen", "mein Herz stolpert",
+            "ich bekomme keine Luft", "Atemnot beim Gehen", "nicht geschlafen Brustschmerzen",
+            "nicht nur Brustschmerzen", "Verdacht auf Herzinfarkt",
+            // Spanish
+            "Me duele el pecho", "dolor en el pecho", "siento presión en el pecho",
+            "Casi me desmayo", "Estoy mareado", "me mareé en la cuesta",
+            "me duele el brazo izquierdo", "tengo palpitaciones", "el corazón muy acelerado en la cama",
+            "no puedo respirar", "me falta el aire", "creo que es un infarto",
+            // Italian
+            "Ho dolore al petto", "mi fa male il petto", "sento un peso sul petto",
+            "Sono quasi svenuto", "Mi gira la testa", "ho avuto un capogiro", "Ho le palpitazioni",
+            "dolore al braccio sinistro", "non riesco a respirare", "mi manca il respiro",
+            "battito irregolare", "forse un attacco di cuore",
+            "douleurs thoraciques", "ça serre dans la poitrine", "mir war ganz schwummrig", "Druckgefühl in der Brust",
+            "me aprieta el pecho", "se me duerme el brazo izquierdo", "oppressione toracica"};
+        for (String f : flaggedElsewhere) {
+            ok("flags: " + f, CoachLogic.redFlag(f));
+        }
+        String[] fineElsewhere = {
+            "Je n'ai pas de douleur à la poitrine", "pas de vertiges", "aucune palpitation",
+            "j'ai mal aux jambes", "mal aux jambes, séance poitrine demain",
+            "essoufflé après le dernier sprint", "je n'ai que 20 minutes", "J'ai mal dormi",
+            "Ich habe keine Brustschmerzen", "mir ist nicht schwindelig", "Muskelkater in den Beinen",
+            "Bankdrücken für die Brust", "80 kg Brustdrücken", "keine Luft im Reifen",
+            "Mir tun die Beine weh", "außer Atem nach dem letzten Sprint",
+            "No me duele el pecho", "no estoy mareado", "sin dolor en el pecho",
+            "me duelen las piernas", "me duelen las piernas, ayer hice pecho",
+            "di cinco vueltas a la pista", "solo tengo 20 minutos",
+            "Non ho dolore al petto", "non mi gira la testa", "senza vertigini",
+            "mi fanno male le gambe", "ho dormito male", "oggi panca e petto", "ho solo 20 minuti",
+            "Sven ran with me", "easy run with my French friend, 5 km"};
+        for (String f : fineElsewhere) {
+            ok("fine: " + f, !CoachLogic.redFlag(f));
+        }
 
         long now = 10L * 24 * 3600 * 1000;
         CoachLogic.SessionInfo recent = new CoachLogic.SessionInfo();

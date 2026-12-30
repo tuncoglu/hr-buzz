@@ -73,7 +73,7 @@ The model proposes; the phone decides. `CoachLogic.guard` checks every plan befo
 - It must be a valid shape. Sports and zones are clamped, and a session can be at most 4 hours (or your usual length while there are no recent sessions to build on).
 - Readiness from your morning fitness tests caps it: resting HR up ≥ 8 bpm or HRV down 25% makes it easy, smaller rises soften the hard parts. Without a recent test, your watch's resting HR and HRV from Health Connect are compared with its own earlier days.
 - There is no weekly volume cap; the coach judges a heavy week by recovery and intensity mix, not a percentage rise.
-- Any mention of chest pain or tightness, arm or jaw pain, fainting, dizziness, palpitations, an irregular heartbeat or unusual breathlessness, in the chat or in a session's notes, never reaches the model. The phone answers "stop and see a doctor" and makes today a rest day (for 48 hours after a note like that).
+- Any mention of chest pain or tightness, arm or jaw pain, fainting, dizziness, palpitations, an irregular heartbeat, unusual breathlessness or a heart attack, in the chat or in a session's notes, never reaches the model. The phone answers "stop and see a doctor" and makes today a rest day (for 48 hours after a note like that). English, French, German, Spanish and Italian are all checked, whatever language the phone is in (since 2.10); other languages are not. It is a word list, so an unusual wording can still slip through.
 - Step limits allow 5 bpm over the top of the zone. Zone-1-only steps (walks, cool-downs) keep only your own limit, and when a step lowers the limit you get 90 s to come down before it beeps.
 
 Privacy, as shown in Coach settings:
