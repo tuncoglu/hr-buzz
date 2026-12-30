@@ -1,0 +1,28 @@
+HR Buzz es una aplicación de entrenamiento pequeña y privada para bandas de pulso Bluetooth (Polar H10, H9, Verity Sense, Garmin, Wahoo y otras) y para relojes que emiten la frecuencia cardiaca. Pita y vibra cuando tu pulso pasa por encima o por debajo de un límite que tú fijas, y registra tus sesiones con GPS, zonas cardiacas, calorías y guía por voz. Sin cuenta, sin anuncios y sin analíticas.
+
+La aplicación (menús y voz) está en inglés.
+
+ALARMA DE PULSO
+• Aviso por encima de un límite y, si quieres, por debajo de otro. El modo tranquilo da primero una vibración corta y silenciosa y solo pita si sigues por encima; el modo inmediato pita al momento.
+• Alarma de señal perdida si la banda deja de enviar datos: una banda suelta nunca pasa desapercibida.
+• Funciona con o sin sesión en marcha, con la pantalla apagada y el móvil en el bolsillo.
+
+REGISTRO
+• Correr, caminar, ciclismo, senderismo (GPS), además de gimnasio y otros (sin GPS).
+• Pulso en directo con los colores de cada zona, duración, distancia, ritmo, calorías y pulso medio.
+• Guía por voz cada kilómetro o cada 1, 5 o 10 minutos, o solo vibraciones que nunca interrumpen tu música o audiolibro.
+• Resumen con gráficos de pulso y ritmo, parciales por kilómetro y el recorrido dibujado a escala. Exporta en TCX o GPX para Strava, Garmin Connect y otros.
+• Test de forma en reposo: pulso en reposo, VFC y estimación de VO2máx, con historial.
+• Las sesiones se guardan cada segundo y se recuperan si Android cierra la aplicación.
+
+ENTRENADOR CON IA OPCIONAL (desactivado hasta que lo actives)
+Usa tu propia clave de OpenAI, Anthropic (Claude), Google (Gemini) o DeepSeek o, en un Pixel con el modelo Gemma 4 de Google (versión preliminar para desarrolladores de Android AICore), ejecútalo en el propio teléfono sin clave. El entrenador planifica tu semana, guía entrenamientos con avisos en cada paso y escribe un breve resumen tras cada sesión. Cuando está activado, los totales de la sesión y tu perfil (edad, sexo, peso, pulso máximo) se envían al servicio que elijas, según sus propias condiciones; con el modelo en el teléfono, no salen de él. El GPS y el pulso segundo a segundo nunca se envían. Puedes ver el último mensaje enviado, denunciar cualquier respuesta y borrar todo lo que el entrenador recuerda. Los mensajes que mencionan dolor en el pecho, desmayos o síntomas similares nunca se envían: la aplicación te dice que pares y acudas al médico.
+
+HEALTH CONNECT (opcional, solo lectura)
+Lee los pasos y el ejercicio para los «Move minutes». El sueño, la distancia, el pulso en reposo y la VFC requieren un permiso aparte y sirven para valorar la recuperación. HR Buzz nunca escribe en Health Connect.
+
+PRIVACIDAD
+Todo se queda en tu teléfono salvo que actives el entrenador. El entrenador del propio dispositivo no envía nada fuera. Para borrarlo, desinstala la aplicación. Política de privacidad: https://hrbuzz.sourdoughcalculator.uk/privacy/
+
+NO ES CONSEJO MÉDICO
+HR Buzz y su entrenador son ayudas para entrenar, no productos sanitarios. Las zonas cardiacas, los avisos y los planes son estimaciones; no son un diagnóstico ni sustituyen a un médico. Si tienes una enfermedad cardiaca o tomas medicación que afecta al pulso, usa los límites que te indique tu médico. Para y busca atención médica ante dolor en el pecho, desmayo, mareo o latidos irregulares.

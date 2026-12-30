@@ -1,0 +1,28 @@
+HR Buzz è una piccola app di allenamento, rispettosa della privacy, per fasce cardio Bluetooth (Polar H10, H9, Verity Sense, Garmin, Wahoo e altre) e per gli orologi che trasmettono la frequenza cardiaca. Suona e vibra quando il battito supera, o scende sotto, un limite che imposti tu, e registra le sessioni con GPS, zone cardiache, calorie e guida vocale. Niente account, niente pubblicità, nessuna analisi d'uso.
+
+L'app (menu e voce) è in inglese.
+
+ALLARME BATTITO
+• Avviso sopra un limite e, se vuoi, sotto un altro. La modalità calma dà prima una breve vibrazione silenziosa e suona solo se resti sopra; la modalità immediata suona subito.
+• Allarme di segnale perso se la fascia smette di trasmettere: una fascia che si sposta non passa inosservata.
+• Funziona con o senza una sessione in corso, a schermo spento e con il telefono in tasca.
+
+REGISTRAZIONE
+• Corsa, camminata, bici, escursionismo (GPS), più palestra e altro (senza GPS).
+• Battito in diretta nei colori delle zone, durata, distanza, passo, calorie e battito medio.
+• Guida vocale a ogni chilometro o ogni 1, 5 o 10 minuti, oppure solo vibrazioni che non interrompono mai musica o audiolibro.
+• Riepilogo con grafici di battito e passo, parziali al chilometro e percorso disegnato in scala. Esportazione TCX o GPX per Strava, Garmin Connect e altri.
+• Test di forma a riposo: battito a riposo, HRV e stima del VO2max, con storico.
+• Le sessioni vengono salvate ogni secondo e recuperate se Android chiude l'app.
+
+COACH IA FACOLTATIVO (spento finché non lo attivi)
+Usa la tua chiave OpenAI, Anthropic (Claude), Google (Gemini) o DeepSeek oppure, su un Pixel con il modello Gemma 4 di Google (anteprima per sviluppatori di Android AICore), eseguilo sul telefono senza chiave. Il coach pianifica la settimana, guida gli allenamenti con avvisi a ogni fase e scrive un breve resoconto dopo ogni sessione. Quando è attivo, i totali della sessione e il tuo profilo (età, sesso, peso, frequenza massima) vengono inviati al servizio scelto, secondo le sue condizioni; con il modello sul telefono restano lì. GPS e battito secondo per secondo non vengono mai inviati. Puoi vedere l'ultimo messaggio inviato, segnalare qualsiasi risposta e cancellare tutto ciò che il coach ricorda. I messaggi che citano dolore al petto, svenimenti o sintomi simili non vengono mai inviati: l'app ti dice di fermarti e di consultare un medico.
+
+HEALTH CONNECT (facoltativo, sola lettura)
+Legge passi ed esercizio per i «Move minutes». Sonno, distanza, battito a riposo e HRV richiedono un consenso separato e servono a valutare il recupero. HR Buzz non scrive mai in Health Connect.
+
+PRIVACY
+Tutto resta sul telefono, a meno che tu non attivi il coach. Il coach sul dispositivo non invia nulla all'esterno. Per cancellare tutto, disinstalla l'app. Informativa sulla privacy: https://hrbuzz.sourdoughcalculator.uk/privacy/
+
+NON È UN PARERE MEDICO
+HR Buzz e il suo coach sono aiuti per l'allenamento, non dispositivi medici. Zone cardiache, avvisi e programmi sono stime; non sono una diagnosi né sostituiscono un medico. Se hai una patologia cardiaca o assumi farmaci che influiscono sul battito, usa i limiti indicati dal tuo medico. Fermati e cerca assistenza medica in caso di dolore al petto, svenimento, capogiri o battito irregolare.

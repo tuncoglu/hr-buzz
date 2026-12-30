@@ -1,0 +1,1 @@
+Alarma de pulso y registro de carreras para bandas de pecho Bluetooth.

@@ -1,0 +1,28 @@
+HR Buzz est une petite application d'entraînement respectueuse de la vie privée, pour les ceintures cardio Bluetooth (Polar H10, H9, Verity Sense, Garmin, Wahoo et autres) et les montres qui diffusent la fréquence cardiaque. Elle bipe et vibre quand votre fréquence cardiaque dépasse une limite que vous fixez, et enregistre vos séances avec GPS, zones cardiaques, calories et guidage vocal. Sans compte, sans publicité, sans statistiques d'usage.
+
+L'application (menus et voix) est en anglais.
+
+ALARME DE FRÉQUENCE CARDIAQUE
+• Alerte au-dessus d'une limite et, en option, en dessous d'une autre. Le mode calme donne d'abord une courte vibration silencieuse et ne bipe que si vous restez au-dessus ; le mode immédiat bipe tout de suite.
+• Alarme de signal perdu si la ceinture cesse d'émettre : une ceinture tombée ne passe jamais inaperçue.
+• Fonctionne avec ou sans séance en cours, écran éteint et téléphone en poche.
+
+SUIVI
+• Course, marche, vélo, randonnée (GPS), plus salle de sport et autres (sans GPS).
+• Fréquence cardiaque en direct aux couleurs des zones, durée, distance, allure, calories et fréquence moyenne.
+• Guidage vocal chaque kilomètre ou toutes les 1, 5 ou 10 minutes, ou de simples vibrations qui n'interrompent jamais votre musique ou livre audio.
+• Résumé avec graphiques de fréquence cardiaque et d'allure, temps au kilomètre et tracé du parcours à l'échelle. Export TCX ou GPX vers Strava, Garmin Connect et d'autres.
+• Test de forme au repos : fréquence cardiaque au repos, VFC et estimation de la VO2max, avec historique.
+• Les séances sont enregistrées chaque seconde et récupérées si Android arrête l'application.
+
+COACH IA FACULTATIF (désactivé tant que vous ne l'activez pas)
+Utilisez votre propre clé OpenAI, Anthropic (Claude), Google (Gemini) ou DeepSeek ou, sur un Pixel disposant du modèle Gemma 4 de Google (préversion développeur Android AICore), faites-le tourner sur le téléphone sans clé. Le coach planifie votre semaine, guide des entraînements avec des alertes à chaque étape et rédige un court bilan après chaque séance. Lorsqu'il est activé, les totaux de séance et votre profil (âge, sexe, poids, fréquence maximale) sont envoyés au service choisi, selon ses propres conditions ; avec le modèle sur le téléphone, ils y restent. Le GPS et la fréquence seconde par seconde ne sont jamais envoyés. Vous pouvez voir le dernier message envoyé, signaler toute réponse et effacer tout ce que le coach a retenu. Les messages mentionnant une douleur thoracique, un évanouissement ou des symptômes similaires ne sont jamais envoyés : l'application vous dit de vous arrêter et de consulter un médecin.
+
+HEALTH CONNECT (facultatif, lecture seule)
+Lit les pas et l'exercice pour les « Move minutes ». Le sommeil, la distance, la fréquence au repos et la VFC font l'objet d'une autorisation séparée, pour évaluer la récupération. HR Buzz n'écrit jamais dans Health Connect.
+
+CONFIDENTIALITÉ
+Tout reste sur votre téléphone, sauf si vous activez le coach. Le coach embarqué n'envoie rien hors du téléphone. Désinstallez pour tout supprimer. Politique de confidentialité : https://hrbuzz.sourdoughcalculator.uk/privacy/
+
+PAS UN AVIS MÉDICAL
+HR Buzz et son coach sont des aides à l'entraînement, pas des dispositifs médicaux. Les zones cardiaques, alertes et plans sont des estimations ; ils ne constituent pas un diagnostic et ne remplacent pas un médecin. Si vous avez une maladie cardiaque ou prenez un traitement qui agit sur votre fréquence cardiaque, utilisez les limites données par votre médecin. Arrêtez-vous et consultez en cas de douleur thoracique, d'évanouissement, de vertiges ou de battements irréguliers.
