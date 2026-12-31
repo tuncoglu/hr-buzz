@@ -967,6 +967,11 @@ public class MainActivity extends Activity implements HrManager.Listener, Record
         showMove();
         Coach.get(this).scheduleIfMissing();
         autoPlan();
+        Coach.get(this).translatePlan(() -> {
+            if (!isFinishing()) {
+                showCoach();
+            }
+        });
         askProfile();
         Ui.select(sportsRow, java.util.Arrays.asList(Prefs.SPORTS).indexOf(Prefs.sport(this)));
     }

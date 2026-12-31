@@ -80,6 +80,11 @@ public final class CoachLogic {
         public List<Day> week = new ArrayList<>();
         /** What the phone changed and why; shown to the person. */
         public List<String> adjusted = new ArrayList<>();
+        /**
+         * The app's language when the coach wrote it ("fr"), so it can be rewritten after a
+         * change; "" when not known, or for the phone's own medical wording: left alone.
+         */
+        public String lang = "";
 
         public int totalMinutes() {
             int t = 0;
@@ -797,8 +802,10 @@ public final class CoachLogic {
         Plan p = restPlan(date,
                 T.s("Rest today, as you asked. The rest of the week stays as planned; "
                         + "rested legs make the next session better."));
+        p.lang = T.lang();
         if (current != null) {
             p.week = copy(current).week;
+            p.lang = current.lang;      // the week's titles are the coach's
         }
         return p;
     }
@@ -969,6 +976,7 @@ public final class CoachLogic {
         Plan p = new Plan();
         p.date = date;
         p.message = Json.str(m, "message", "");
+        p.lang = Json.str(m, "lang", "");
         Map<String, Object> today = Json.obj(m.get("today"));
         if (today == null) {
             return null;
@@ -1026,7 +1034,76 @@ public final class CoachLogic {
         return Json.map("date", p.date, "message", p.message,
                 "today", Json.map("title", p.title, "sport", p.sport, "rest", p.rest,
                         "steps", steps),
-                "week", week, "adjusted", new ArrayList<Object>(p.adjusted));
+                "week", week, "adjusted", new ArrayList<Object>(p.adjusted), "lang", p.lang);
+    }
+
+    // ------------------------------------------- a plan in another language
+
+    /** The app's language has changed since the coach wrote this plan. */
+    public static boolean inOldLanguage(Plan p) {
+        return p != null && !p.lang.isEmpty() && !p.lang.equals(T.lang());
+    }
+
+    /** Every text of a plan, in a fixed order that {@link #withTexts} reads back. */
+    static List<Object> planTexts(Plan p) {
+        List<Object> out = new ArrayList<>();
+        out.add(p.message);
+        out.add(p.title);
+        for (Step s : p.steps) {
+            out.add(s.name);
+            out.add(s.cue);
+        }
+        for (Day d : p.week) {
+            out.add(d.title);
+        }
+        out.addAll(p.adjusted);
+        return out;
+    }
+
+    /** Asks for the plan's words only: the training itself never goes to be changed. */
+    static String translatePrompt(Plan p) {
+        return "Task: they changed the app's language. Translate each of these texts from "
+                + "today's training plan into " + language() + ". Change nothing else: keep every "
+                + "number and the order, and keep an empty text empty. Keep short names "
+                + "under 30 characters.\n"
+                + "The texts as JSON:\n" + Json.write(planTexts(p)) + "\n\n"
+                + "Answer with JSON: {\"texts\":[...]} with exactly " + planTexts(p).size()
+                + " texts, all in " + language() + ".";
+    }
+
+    /**
+     * A copy of the plan with the translated words: same sport, steps, minutes and zones.
+     *
+     * @return null when the answer does not fit the plan
+     */
+    static Plan withTexts(Plan plan, Map<String, Object> answer) {
+        List<Object> old = planTexts(plan);
+        List<Object> texts = Json.list(answer == null ? null : answer.get("texts"));
+        if (texts.size() != old.size()) {
+            return null;
+        }
+        for (int i = 0; i < old.size(); i++) {
+            if (!(texts.get(i) instanceof String) || ((String) old.get(i)).trim().isEmpty()
+                    != ((String) texts.get(i)).trim().isEmpty()) {
+                return null;
+            }
+        }
+        Plan p = copy(plan);
+        int i = 0;
+        p.message = (String) texts.get(i++);
+        p.title = (String) texts.get(i++);
+        for (Step s : p.steps) {
+            s.name = (String) texts.get(i++);
+            s.cue = (String) texts.get(i++);
+        }
+        for (Day d : p.week) {
+            d.title = (String) texts.get(i++);
+        }
+        for (int a = 0; a < p.adjusted.size(); a++) {
+            p.adjusted.set(a, (String) texts.get(i++));
+        }
+        p.lang = T.lang();
+        return p;
     }
 
     public static Ask parseAsk(Map<String, Object> m, String date) {
@@ -1342,6 +1419,7 @@ public final class CoachLogic {
         }
         if (current != null) {
             Map<String, Object> plan = planToMap(current);
+            plan.remove("lang");
             addWeekdays(plan);
             out.put("currentPlan", plan);
         }
@@ -2454,6 +2532,24 @@ public final class CoachLogic {
                 + "one.";
     }
 
+    /** The language the coach writes in, by its English name. */
+    private static String language() {
+        String language = T.coachLanguage();
+        return language == null ? "English" : language;
+    }
+
+    /**
+     * Ends every request. Without it the coach carries on in the language of the earlier
+     * turns, plan and notes in the data after the app's language is changed, English included.
+     */
+    private static String languageRule(boolean chat) {
+        return "\nWrite every text in " + language() + ", the app's language now, even where "
+                + "earlier turns, the plan, \"remember\" or notes in the data are in another "
+                + "language: they may be from before a change of language."
+                + (chat ? " Only if their new message itself is clearly written in another "
+                + "language, reply in that one." : "");
+    }
+
     static final String PLAN_SHAPE = "{\"message\":\"Start with ONE short sentence (under "
             + "140 characters) saying what today is and the main reason, then two or three "
             + "sentences: what in their recent data drove it and what the week is building.\",\"today\":{\"title\":\"Easy run\",\"sport\":\"Running\","
@@ -2473,7 +2569,7 @@ public final class CoachLogic {
                 + "Rules: minutes are whole numbers; zoneLow and zoneHigh are 1-5; a rest day is "
                 + "\"rest\": true with an empty steps list; \"week\" has the 6 days after today; "
                 + "\"zone\" there is the main zone (0 for rest); each cue is one short sentence "
-                + "spoken aloud when that step starts.";
+                + "spoken aloud when that step starts." + languageRule(false);
     }
 
     public static String askPrompt(Map<String, Object> brief, List<String[]> history,
@@ -2514,7 +2610,8 @@ public final class CoachLogic {
                 + "If they tell you something lasting that a coach should keep in mind (a "
                 + "preference, an injury, their schedule, what training does for them), put it "
                 + "in \"remember\" as up to 3 short sentences in the third person; leave out "
-                + "anything already in \"remember\" and anything about symptoms.";
+                + "anything already in \"remember\" and anything about symptoms."
+                + languageRule(true);
     }
 
     public static String debriefPrompt(Map<String, Object> brief, SessionInfo s, Plan plan) {
@@ -2597,7 +2694,7 @@ public final class CoachLogic {
                 + "history have no \"talkTest\", ask whether they could talk during them. Put it "
                 + "as {\"text\":\"One short question\",\"sessions\":[\"s2\"]}, naming up to "
                 + CoachLogic.MAX_ASK + " of those sessions by their \"ref\". Otherwise leave "
-                + "\"ask\" null, and never put a question anywhere else.";
+                + "\"ask\" null, and never put a question anywhere else." + languageRule(false);
     }
 
     // ------------------------------------------------------------------ helpers

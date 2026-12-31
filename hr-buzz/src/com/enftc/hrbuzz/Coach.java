@@ -60,6 +60,9 @@ public class Coach {
 
     private static Coach instance;
 
+    /** The language and plan {@link #translatePlan} last tried. Main thread. */
+    private String translationTried;
+
     public static synchronized Coach get(Context context) {
         if (instance == null) {
             instance = new Coach(context.getApplicationContext());
@@ -687,6 +690,48 @@ public class Coach {
     }
 
     /**
+     * After a change of the app's language: today's plan, unless it is done, gets its words
+     * translated by the coach. The training stays exactly as it was. Tried once per plan and
+     * language while the app runs; if it fails, the plan stays readable in the old language.
+     *
+     * @param done on the main thread, when the plan's words have changed
+     */
+    public void translatePlan(Runnable done) {
+        CoachLogic.Plan plan = todayPlan();
+        if (!isEnabled() || !CoachLogic.inOldLanguage(plan) || todayDone()) {
+            return;
+        }
+        String lang = T.lang();
+        String before = Json.write(CoachLogic.planToMap(plan));
+        if ((lang + before).equals(translationTried)) {
+            return;
+        }
+        translationTried = lang + before;
+        worker.execute(() -> {
+            try {
+                String key = key();
+                if (key == null && !usesDevice() || !lang.equals(T.lang())) {
+                    return;
+                }
+                CoachLogic.Plan p = CoachLogic.withTexts(plan, call(key, new Llm.Request(
+                        CoachLogic.system(), CoachLogic.translatePrompt(plan),
+                        ASK_FAST_TOKENS, false)));
+                CoachLogic.Plan now = todayPlan();
+                if (p == null || !lang.equals(T.lang()) || now == null
+                        || !before.equals(Json.write(CoachLogic.planToMap(now)))) {
+                    Log.w(TAG, "plan not translated: no fitting answer, or it changed meanwhile");
+                    return;
+                }
+                // Not through savePlan: to the plan's history this is not a change.
+                prefs.edit().putString("coachPlan", Json.write(CoachLogic.planToMap(p))).apply();
+                main.post(done);
+            } catch (Llm.ApiException e) {
+                Log.w(TAG, "plan not translated: " + e.getMessage());
+            }
+        });
+    }
+
+    /**
      * "Harder": the model gets to design it, but the result must really be harder (and not
      * much longer) after the phone's checks; otherwise the main step simply moves up a zone.
      * The callback's error is set only when neither works (e.g. the main step is already
@@ -759,6 +804,7 @@ public class Coach {
         ZoneId zone = ZoneId.systemDefault();
         Map<String, Object> brief = CoachLogic.brief(s, sessions, tests(), r, storedPlan(),
                 extras(), now, zone);
+        String lang = T.lang();
         Llm.Request request = new Llm.Request(CoachLogic.system(),
                 CoachLogic.planPrompt(brief, reason), PLAN_TOKENS);
         Map<String, Object> answer = call(key, request);
@@ -768,6 +814,7 @@ public class Coach {
         }
         double[] loads = CoachLogic.recentLoads(sessions, now, zone);
         CoachLogic.guard(p, s, r, loads[1], loads[0], Prefs.SPORTS);
+        p.lang = lang;
         savePlan(p, change);
         if (brief.containsKey("hrMaxCheck") && s.hrMaxRaised.isEmpty()) {
             prefs.edit().putString("coachHrMaxRaised", today() + "|" + s.hrMax).apply();
@@ -835,6 +882,7 @@ public class Coach {
                 // A message that may change training gets the reasoning pass; a plain
                 // question gets the quick answer.
                 boolean thinking = CoachLogic.needsThinking(text);
+                String lang = T.lang();
                 Llm.Request request = new Llm.Request(CoachLogic.system(),
                         CoachLogic.askPrompt(brief, history.subList(
                                 Math.max(0, history.size() - CHAT_TURNS), history.size()), text),
@@ -843,6 +891,7 @@ public class Coach {
                 if (a.plan != null) {
                     double[] loads = CoachLogic.recentLoads(sessions, now, zone);
                     CoachLogic.guard(a.plan, s, r, loads[1], loads[0], Prefs.SPORTS);
+                    a.plan.lang = lang;
                     savePlan(a.plan, "changed it in the coach chat");
                 }
                 applySettings(a);
@@ -867,7 +916,7 @@ public class Coach {
      */
     public boolean explainPlan(String question) {
         CoachLogic.Plan p = todayPlan();
-        if (p == null || p.message.isEmpty()) {
+        if (p == null || p.message.isEmpty() || CoachLogic.inOldLanguage(p)) {
             return false;
         }
         StringBuilder sb = new StringBuilder(p.message);

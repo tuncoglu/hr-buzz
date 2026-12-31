@@ -127,6 +127,11 @@ public class CoachActivity extends Activity {
         super.onStart();
         if (content != null) {
             render();
+            coach.translatePlan(() -> {
+                if (!isFinishing() && !busy) {
+                    render();
+                }
+            });
         }
     }
 

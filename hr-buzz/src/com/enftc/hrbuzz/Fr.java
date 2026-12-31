@@ -1825,10 +1825,10 @@ final class Fr {
                     "Langue",
             "Phone's language",
                     "Langue du téléphone",
-            "The voice and the coach use it too. What the coach has already written "
-                    + "stays as it is.",
-                    "La voix et le coach l'utilisent aussi. Ce que le coach a déjà écrit reste "
-                            + "tel quel.",
+            "The voice and the coach use it too. The coach translates today's "
+                    + "plan; earlier messages stay as they are.",
+                    "La voix et le coach l'utilisent aussi. Le coach traduit le programme du "
+                            + "jour ; les messages précédents restent tels quels.",
             "VO2max",
                     "VO2max",
             "VO2max\nml/kg/min",

@@ -29,7 +29,7 @@ What Beat 3.5.13 does, and where it is here:
 
 ## Languages
 
-The phone app is in English, French (2.12) and Spanish (2.13): screens, notifications, voice guidance and the coach's own answers. It follows the phone's language, or the choice at the top of the app's Settings (2.14, Android 13 and later; it is Android's own per-app language setting). The watch app is in English. Medical warnings are separate and come in five languages, see `Emergency.java`.
+The phone app is in English, French (2.12) and Spanish (2.13): screens, notifications, voice guidance and the coach's own answers. It follows the phone's language, or the choice at the top of the app's Settings (2.14, Android 13 and later; it is Android's own per-app language setting). After a change the coach answers in the new language whatever the earlier chat is in, and translates the words of today's plan with one request (the training is not touched); earlier messages stay as they were (2.15). The watch app is in English. Medical warnings are separate and come in five languages, see `Emergency.java`.
 
 `T.java` looks up the English text from the code in one table per language (`Fr.java`, `Es.java`); anything missing appears in English. Sports, goals and plan reasons are stored and sent to the coach in English, and translated only on screen. To add a language, follow the note at the top of `T.java`; `I18nTest` fails if a text is missing, unused or has the wrong placeholders. The French and Spanish were written with AI and have not been checked by native speakers.
 

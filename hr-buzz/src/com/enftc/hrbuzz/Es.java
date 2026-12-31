@@ -1785,10 +1785,10 @@ final class Es {
                     "Idioma",
             "Phone's language",
                     "Idioma del teléfono",
-            "The voice and the coach use it too. What the coach has already written "
-                    + "stays as it is.",
-                    "La voz y el entrenador también lo usan. Lo que el entrenador ya ha "
-                            + "escrito se queda como está.",
+            "The voice and the coach use it too. The coach translates today's "
+                    + "plan; earlier messages stay as they are.",
+                    "La voz y el entrenador también lo usan. El entrenador traduce el plan "
+                            + "de hoy; los mensajes anteriores se quedan como están.",
             "VO2max",
                     "VO2máx",
             "VO2max\nml/kg/min",

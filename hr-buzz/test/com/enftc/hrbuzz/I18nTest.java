@@ -175,6 +175,59 @@ public class I18nTest {
                 want.equals(got.replace('\u00a0', ' ')));
     }
 
+    /** French to English: new answers and today's plan follow, whatever is in the history. */
+    private static void languageChange() {
+        java.util.Map<String, Object> brief = Json.map("athlete", Json.map("age", 40));
+        java.util.List<String[]> french = new java.util.ArrayList<>();
+        french.add(new String[]{"coach", "Bonjour, une sortie facile aujourd'hui."});
+        CoachLogic.SessionInfo si = new CoachLogic.SessionInfo();
+        si.sport = "Running";
+        String[][] langs = {{"en", "English"}, {"fr", "French"}, {"es", "Spanish"}};
+        for (String[] l : langs) {
+            T.forced = l[0];
+            String rule = "Write every text in " + l[1];
+            String ask = CoachLogic.askPrompt(brief, french, "How am I doing?");
+            check("chat in " + l[1], ask.lastIndexOf(rule) > ask.indexOf("Bonjour"));
+            check("plan in " + l[1], CoachLogic.planPrompt(brief, "test").contains(rule));
+            check("debrief in " + l[1], CoachLogic.debriefPrompt(brief, si, null).contains(rule));
+        }
+
+        T.forced = "fr";
+        CoachLogic.Plan p = new CoachLogic.Plan();
+        p.date = "2026-12-31";
+        p.message = "Une sortie facile.";
+        p.title = "Course facile";
+        p.lang = "fr";
+        CoachLogic.Step step = new CoachLogic.Step();
+        step.name = "\u00c9chauffement";
+        step.minutes = 25;
+        step.zoneLow = 1;
+        step.zoneHigh = 2;
+        p.steps.add(step);
+        CoachLogic.Day day = new CoachLogic.Day();
+        day.date = "2027-01-01";
+        day.title = "Repos";
+        p.week.add(day);
+        p.adjusted.add("Raccourci");
+        check("same language", !CoachLogic.inOldLanguage(p));
+        T.forced = "en";
+        check("old language, also in a copy", CoachLogic.inOldLanguage(CoachLogic.copy(p)));
+        check("medical wording is left alone",
+                !CoachLogic.inOldLanguage(CoachLogic.restPlan("2026-12-31", "Repos")));
+        check("translates to English", CoachLogic.translatePrompt(p).contains("into English")
+                && CoachLogic.translatePrompt(p).contains("exactly 6 texts"));
+        java.util.Map<String, Object> answer = Json.map("texts", java.util.Arrays.<Object>asList(
+                "An easy run.", "Easy run", "Warm-up", "", "Rest", "Shortened"));
+        CoachLogic.Plan en = CoachLogic.withTexts(p, answer);
+        check("translated", en != null && en.title.equals("Easy run")
+                && en.steps.get(0).name.equals("Warm-up") && en.week.get(0).title.equals("Rest")
+                && en.adjusted.get(0).equals("Shortened") && !CoachLogic.inOldLanguage(en));
+        check("the training is untouched", en != null && en.totalMinutes() == 25
+                && en.steps.get(0).zoneHigh == 2 && en.sport.equals(p.sport));
+        check("an answer that does not fit", CoachLogic.withTexts(p,
+                Json.map("texts", java.util.Arrays.<Object>asList("An easy run."))) == null);
+    }
+
     public static void main(String[] args) throws Exception {
         Map<String, Boolean> used = used();
         check("texts found: " + used.size(), used.size() > 650);
@@ -265,6 +318,8 @@ public class I18nTest {
         is("km in Mexico", "5.20", Training.km(5200));
         is("format in Mexico", "3.5 %  x", T.f("%.1f%%  %s", 3.5, "x"));
         java.util.Locale.setDefault(phone);
+
+        languageChange();
 
         T.forced = null;
         System.out.println(failures == 0 ? "I18nTest ok (" + used.size() + " texts)"

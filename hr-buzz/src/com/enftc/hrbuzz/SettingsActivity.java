@@ -621,8 +621,8 @@ public class SettingsActivity extends Activity {
         LinearLayout card = card(root);
         TextView value = valueRow(card, T.s("Language"));
         value.setText(names[current]);
-        hint(card, T.s("The voice and the coach use it too. What the coach has already written "
-                + "stays as it is."));
+        hint(card, T.s("The voice and the coach use it too. The coach translates today's "
+                + "plan; earlier messages stay as they are."));
         card.setOnClickListener(v -> new AlertDialog.Builder(this)
                 .setTitle(T.s("Language"))
                 .setSingleChoiceItems(names, current, (d, which) -> {
