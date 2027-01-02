@@ -1,4 +1,6 @@
-HR Buzz is a small, private training app for Bluetooth heart-rate straps (Polar H10, H9, Verity Sense, Garmin, Wahoo and others) and for watches that broadcast heart rate. It beeps and buzzes when your heart rate goes over or under a limit you set, and it records your sessions with GPS, heart-rate zones, calories and voice guidance. No account, no ads, no analytics.
+Set a heart-rate limit and train. HR Buzz beeps and buzzes when you go over it, even with the screen off and the phone in your pocket.
+
+It works with Bluetooth heart-rate straps (Polar H10, H9, Verity Sense, Garmin, Wahoo and others) and with watches that broadcast heart rate. It also records your sessions with GPS, heart-rate zones, calories and voice guidance. No account, no ads, no analytics.
 
 HEART-RATE ALARM
 • Alert above a limit, and optionally below one. A calm mode gives a short silent buzz first and only beeps if you stay over; an immediate mode beeps straight away.
@@ -12,6 +14,10 @@ TRACKING
 • Summary with heart-rate and pace graphs, kilometre splits and a route drawn to scale. Export to TCX or GPX for Strava, Garmin Connect and others.
 • A resting fitness test: resting heart rate, HRV and a VO2max estimate, with history.
 • Sessions are recorded to disk every second and recovered if Android stops the app.
+
+ON A WEAR OS WATCH
+• The watch app works on its own, with the watch's heart-rate sensor and GPS: no strap or phone needed during a run.
+• Large heart rate, a zone ring, and a buzz when you go over your limit.
 
 OPTIONAL AI COACH (off until you turn it on)
 Bring your own key from OpenAI, Anthropic (Claude), Google (Gemini) or DeepSeek, or, on a Pixel that has Google's Gemma 4 model (Android AICore developer preview), run it on the phone with no key. The coach plans your week, runs guided workouts with step-by-step alerts, and writes a short debrief after each session. When it is on, session totals and your profile (age, sex, weight, max heart rate) are sent to the service you chose, under that service's own terms; on the phone, they stay on the phone. GPS and second-by-second heart rate are never sent. You can see the exact last message sent, report any answer, and delete everything the coach remembers. Messages that mention chest pain, fainting or similar symptoms are never sent: the app tells you to stop and see a doctor.

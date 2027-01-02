@@ -1,1 +1,1 @@
-Heart-rate alarm and run tracker for Polar and other Bluetooth chest straps.
+Beeps when your heart rate goes over your limit. For Bluetooth chest straps.
