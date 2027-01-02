@@ -1,1 +1,1 @@
-Alarma de pulso y registro de carreras para bandas de pecho Bluetooth.
+Pita cuando tu pulso supera tu límite. Para bandas de pecho Bluetooth.

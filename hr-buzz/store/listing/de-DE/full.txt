@@ -1,4 +1,6 @@
-HR Buzz ist eine kleine, private Trainings-App für Bluetooth-Pulsgurte (Polar H10, H9, Verity Sense, Garmin, Wahoo und andere) und für Uhren, die die Herzfrequenz senden. Sie piept und vibriert, wenn dein Puls über oder unter eine von dir festgelegte Grenze geht, und zeichnet deine Einheiten mit GPS, Herzfrequenzzonen, Kalorien und Sprachansagen auf. Kein Konto, keine Werbung, keine Nutzungsanalyse.
+Pulsgrenze festlegen und loslegen: HR Buzz piept und vibriert, wenn du darüber kommst, auch bei ausgeschaltetem Display und mit dem Handy in der Tasche.
+
+Die App funktioniert mit Bluetooth-Pulsgurten (Polar H10, H9, Verity Sense, Garmin, Wahoo und andere) und mit Uhren, die die Herzfrequenz senden. Sie zeichnet deine Einheiten mit GPS, Herzfrequenzzonen, Kalorien und Sprachansagen auf. Kein Konto, keine Werbung, keine Nutzungsanalyse.
 
 Die App (Menüs und Ansagen) ist auf Englisch.
 
@@ -14,6 +16,10 @@ AUFZEICHNUNG
 • Zusammenfassung mit Puls- und Tempodiagrammen, Kilometer-Splits und maßstäblich gezeichneter Route. Export als TCX oder GPX für Strava, Garmin Connect und andere.
 • Fitnesstest in Ruhe: Ruhepuls, HRV und geschätzte VO2max, mit Verlauf.
 • Einheiten werden jede Sekunde gespeichert und wiederhergestellt, falls Android die App beendet.
+
+AUF DER WEAR-OS-UHR
+• Die Uhren-App läuft eigenständig mit Pulssensor und GPS der Uhr: Beim Laufen brauchst du weder Gurt noch Handy.
+• Großer Pulswert, Zonenring und Vibration, wenn du deine Grenze überschreitest.
 
 OPTIONALER KI-COACH (aus, bis du ihn einschaltest)
 Nutze deinen eigenen Schlüssel von OpenAI, Anthropic (Claude), Google (Gemini) oder DeepSeek – oder lass ihn auf einem Pixel mit Googles Gemma-4-Modell (Android-AICore-Entwicklervorschau) ohne Schlüssel direkt auf dem Handy laufen. Der Coach plant deine Woche, führt durch Workouts mit Alarmen für jeden Abschnitt und schreibt nach jeder Einheit ein kurzes Fazit. Ist er eingeschaltet, werden Summen der Einheit und dein Profil (Alter, Geschlecht, Gewicht, Maximalpuls) an den gewählten Dienst gesendet, zu dessen Bedingungen; beim Modell auf dem Handy bleiben sie dort. GPS und sekundengenauer Puls werden nie gesendet. Du kannst die zuletzt gesendete Nachricht ansehen, jede Antwort melden und alles löschen, was der Coach gespeichert hat. Nachrichten, die Brustschmerzen, Ohnmacht oder ähnliche Symptome erwähnen, werden nie gesendet: Die App rät dir, aufzuhören und zum Arzt zu gehen.

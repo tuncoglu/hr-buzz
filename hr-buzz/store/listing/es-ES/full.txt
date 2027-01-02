@@ -1,4 +1,6 @@
-HR Buzz es una aplicación de entrenamiento pequeña y privada para bandas de pulso Bluetooth (Polar H10, H9, Verity Sense, Garmin, Wahoo y otras) y para relojes que emiten la frecuencia cardiaca. Pita y vibra cuando tu pulso pasa por encima o por debajo de un límite que tú fijas, y registra tus sesiones con GPS, zonas cardiacas, calorías y guía por voz. Sin cuenta, sin anuncios y sin analíticas.
+Fija un límite de pulso y entrena. HR Buzz pita y vibra cuando lo superas, incluso con la pantalla apagada y el móvil en el bolsillo.
+
+Funciona con bandas de pulso Bluetooth (Polar H10, H9, Verity Sense, Garmin, Wahoo y otras) y con relojes que emiten la frecuencia cardiaca. También registra tus sesiones con GPS, zonas cardiacas, calorías y guía por voz. Sin cuenta, sin anuncios y sin analíticas.
 
 La aplicación del teléfono (menús, voz y entrenador) está en español; la del reloj, en inglés.
 
@@ -14,6 +16,10 @@ REGISTRO
 • Resumen con gráficos de pulso y ritmo, parciales por kilómetro y el recorrido dibujado a escala. Exporta en TCX o GPX para Strava, Garmin Connect y otros.
 • Test de forma en reposo: pulso en reposo, VFC y estimación de VO2máx, con historial.
 • Las sesiones se guardan cada segundo y se recuperan si Android cierra la aplicación.
+
+EN UN RELOJ WEAR OS
+• La aplicación del reloj funciona sola, con el sensor de pulso y el GPS del reloj: no necesitas banda ni móvil mientras corres.
+• Pulso en grande, anillo de zonas y una vibración cuando superas tu límite.
 
 ENTRENADOR CON IA OPCIONAL (desactivado hasta que lo actives)
 Usa tu propia clave de OpenAI, Anthropic (Claude), Google (Gemini) o DeepSeek o, en un Pixel con el modelo Gemma 4 de Google (versión preliminar para desarrolladores de Android AICore), ejecútalo en el propio teléfono sin clave. El entrenador planifica tu semana, guía entrenamientos con avisos en cada paso y escribe un breve resumen tras cada sesión. Cuando está activado, los totales de la sesión y tu perfil (edad, sexo, peso, pulso máximo) se envían al servicio que elijas, según sus propias condiciones; con el modelo en el teléfono, no salen de él. El GPS y el pulso segundo a segundo nunca se envían. Puedes ver el último mensaje enviado, denunciar cualquier respuesta y borrar todo lo que el entrenador recuerda. Los mensajes que mencionan dolor en el pecho, desmayos o síntomas similares nunca se envían: la aplicación te dice que pares y acudas al médico.

@@ -52,7 +52,10 @@ Phone types are declared (connectedDevice, location; one YouTube Short serves bo
 Core function: a heart-rate alarm and session recording that must keep running for hours with the screen off. The app asks once, with a one-tap prompt and a fallback to the settings page. Before sending the form, test a long session with the permission denied and write what actually breaks (the README only measured delays before the wake lock was added, so it is not evidence for this). If you cannot show a failure, or the review does not accept it, remove the permission and keep only the fallback.
 
 ## Listing assets
-512x512 icon, 1024x500 feature graphic, 2-8 phone screenshots (the four in the repo are a start; check their size), short description (80 characters), full description (4000), contact email.
+512x512 icon, 1024x500 feature graphic, 2-8 phone screenshots, short description (80 characters), full description (4000), contact email.
+
+**Phone screenshots (2027-01-02):** five captioned 1080x1920 images per listing language in `listing/phone/<locale>/`, made by `python3 -I store/make-screenshots.py store/listing/phone` from the real screens in `listing/screenshots` and `listing/wear`. Order: alarm, live, zones, route, watch. The strap's serial number is painted over. The screens themselves are in English in every set. They were taken at rest on a simulated route, so new ones from a real run (and in French and Spanish) would be better; replace the files in `listing/screenshots` and run the script again.
+In the Console each language inherits the English images until it has its own. Upload them one at a time: several at once land in random order.
 
 ## On-device coach (in the Play build from 2.4)
 From 2.4 the Play build is the Gradle one (`ondevice/build.sh release`): it adds "Use the coach on this phone" (Gemma 4 through Android AICore, developer preview) and Google's ML Kit GenAI library. Phones without the model see the option answer "isn't available on this phone". Answer the forms with this in mind:

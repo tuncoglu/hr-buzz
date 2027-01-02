@@ -1,4 +1,6 @@
-HR Buzz è una piccola app di allenamento, rispettosa della privacy, per fasce cardio Bluetooth (Polar H10, H9, Verity Sense, Garmin, Wahoo e altre) e per gli orologi che trasmettono la frequenza cardiaca. Suona e vibra quando il battito supera, o scende sotto, un limite che imposti tu, e registra le sessioni con GPS, zone cardiache, calorie e guida vocale. Niente account, niente pubblicità, nessuna analisi d'uso.
+Imposta un limite di battito e allenati. HR Buzz suona e vibra quando lo superi, anche a schermo spento e con il telefono in tasca.
+
+Funziona con le fasce cardio Bluetooth (Polar H10, H9, Verity Sense, Garmin, Wahoo e altre) e con gli orologi che trasmettono la frequenza cardiaca. Registra anche le sessioni con GPS, zone cardiache, calorie e guida vocale. Niente account, niente pubblicità, nessuna analisi d'uso.
 
 L'app (menu e voce) è in inglese.
 
@@ -14,6 +16,10 @@ REGISTRAZIONE
 • Riepilogo con grafici di battito e passo, parziali al chilometro e percorso disegnato in scala. Esportazione TCX o GPX per Strava, Garmin Connect e altri.
 • Test di forma a riposo: battito a riposo, HRV e stima del VO2max, con storico.
 • Le sessioni vengono salvate ogni secondo e recuperate se Android chiude l'app.
+
+SU UN OROLOGIO WEAR OS
+• L'app dell'orologio funziona da sola, con il sensore cardiaco e il GPS dell'orologio: durante la corsa non servono né fascia né telefono.
+• Battito in grande, anello delle zone e una vibrazione quando superi il tuo limite.
 
 COACH IA FACOLTATIVO (spento finché non lo attivi)
 Usa la tua chiave OpenAI, Anthropic (Claude), Google (Gemini) o DeepSeek oppure, su un Pixel con il modello Gemma 4 di Google (anteprima per sviluppatori di Android AICore), eseguilo sul telefono senza chiave. Il coach pianifica la settimana, guida gli allenamenti con avvisi a ogni fase e scrive un breve resoconto dopo ogni sessione. Quando è attivo, i totali della sessione e il tuo profilo (età, sesso, peso, frequenza massima) vengono inviati al servizio scelto, secondo le sue condizioni; con il modello sul telefono restano lì. GPS e battito secondo per secondo non vengono mai inviati. Puoi vedere l'ultimo messaggio inviato, segnalare qualsiasi risposta e cancellare tutto ciò che il coach ricorda. I messaggi che citano dolore al petto, svenimenti o sintomi simili non vengono mai inviati: l'app ti dice di fermarti e di consultare un medico.

@@ -1,4 +1,6 @@
-HR Buzz est une petite application d'entraînement respectueuse de la vie privée, pour les ceintures cardio Bluetooth (Polar H10, H9, Verity Sense, Garmin, Wahoo et autres) et les montres qui diffusent la fréquence cardiaque. Elle bipe et vibre quand votre fréquence cardiaque dépasse une limite que vous fixez, et enregistre vos séances avec GPS, zones cardiaques, calories et guidage vocal. Sans compte, sans publicité, sans statistiques d'usage.
+Fixez une limite de fréquence cardiaque et entraînez-vous. HR Buzz bipe et vibre quand vous la dépassez, même écran éteint et téléphone en poche.
+
+L'application fonctionne avec les ceintures cardio Bluetooth (Polar H10, H9, Verity Sense, Garmin, Wahoo et autres) et les montres qui diffusent la fréquence cardiaque. Elle enregistre aussi vos séances avec GPS, zones cardiaques, calories et guidage vocal. Sans compte, sans publicité, sans statistiques d'usage.
 
 L'application du téléphone (menus, voix et coach) est en français ; celle de la montre est en anglais.
 
@@ -14,6 +16,10 @@ SUIVI
 • Résumé avec graphiques de fréquence cardiaque et d'allure, temps au kilomètre et tracé du parcours à l'échelle. Export TCX ou GPX vers Strava, Garmin Connect et d'autres.
 • Test de forme au repos : fréquence cardiaque au repos, VFC et estimation de la VO2max, avec historique.
 • Les séances sont enregistrées chaque seconde et récupérées si Android arrête l'application.
+
+SUR UNE MONTRE WEAR OS
+• L'application de la montre fonctionne seule, avec son capteur cardiaque et son GPS : ni ceinture ni téléphone pendant la course.
+• Fréquence cardiaque en grand, anneau des zones et vibration quand vous dépassez votre limite.
 
 COACH IA FACULTATIF (désactivé tant que vous ne l'activez pas)
 Utilisez votre propre clé OpenAI, Anthropic (Claude), Google (Gemini) ou DeepSeek ou, sur un Pixel disposant du modèle Gemma 4 de Google (préversion développeur Android AICore), faites-le tourner sur le téléphone sans clé. Le coach planifie votre semaine, guide des entraînements avec des alertes à chaque étape et rédige un court bilan après chaque séance. Lorsqu'il est activé, les totaux de séance et votre profil (âge, sexe, poids, fréquence maximale) sont envoyés au service choisi, selon ses propres conditions ; avec le modèle sur le téléphone, ils y restent. Le GPS et la fréquence seconde par seconde ne sont jamais envoyés. Vous pouvez voir le dernier message envoyé, signaler toute réponse et effacer tout ce que le coach a retenu. Les messages mentionnant une douleur thoracique, un évanouissement ou des symptômes similaires ne sont jamais envoyés : l'application vous dit de vous arrêter et de consulter un médecin.

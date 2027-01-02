@@ -1,1 +1,1 @@
-Alarme de fréquence cardiaque et suivi de course pour ceintures Bluetooth.
+Bipe quand votre cœur dépasse votre limite. Pour ceintures cardio Bluetooth.
